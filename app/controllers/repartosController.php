@@ -254,6 +254,101 @@ if (isset($_GET['action']) || isset($_POST['action'])) {
 
             exit;
         }
+        if ($action === 'get_ganancia_por_despacho') {
+
+            if (ob_get_level())
+                ob_clean();
+
+            header('Content-Type: application/json');
+
+            $entrega_id = (int) ($_REQUEST['entrega_id'] ?? 0);
+
+            // folio ruta
+            $id = trim($_REQUEST['id'] ?? '');
+
+            if ($entrega_id <= 0 || empty($id)) {
+
+                echo json_encode([
+                    "success" => false,
+                    "message" => "Datos de ruta inválidos."
+                ]);
+
+                exit;
+            }
+
+            try {
+
+                $data = $repartoM->obtenerRutaDeEntregaPorEntregaGananciaporProducto(
+                    $entrega_id,
+                    $id
+                );
+
+                if (!empty($data)) {
+
+                    echo json_encode([
+                        "success" => true,
+                        "data" => $data
+                    ]);
+
+                } else {
+
+                    echo json_encode([
+                        "success" => false,
+                        "message" => "No se encontraron entregas para el folio: " . $id
+                    ]);
+                }
+
+            } catch (Exception $e) {
+
+                echo json_encode([
+                    "success" => false,
+                    "message" => "Error en el servidor: " . $e->getMessage()
+                ]);
+            }
+
+            exit;
+        }
+        if ($action === 'get_ganancia_por_venta') {
+
+            if (ob_get_level())
+                ob_clean();
+
+            header('Content-Type: application/json');
+
+            $entrega_id = (int) ($_REQUEST['entrega_id'] ?? 0);
+
+            // folio ruta
+
+
+            try {
+
+                $data = $repartoM->obtenergaGananciaporVenta($entrega_id);
+
+                if (!empty($data)) {
+
+                    echo json_encode([
+                        "success" => true,
+                        "data" => $data
+                    ]);
+
+                } else {
+
+                    echo json_encode([
+                        "success" => false,
+                        "message" => "No se encontraron entregas para el folio: " . $entrega_id
+                    ]);
+                }
+
+            } catch (Exception $e) {
+
+                echo json_encode([
+                    "success" => false,
+                    "message" => "Error en el servidor: " . $e->getMessage()
+                ]);
+            }
+
+            exit;
+        }
         if ($action === 'get_repartos_venta') {
             if (ob_get_level())
                 ob_clean();

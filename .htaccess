@@ -37,7 +37,7 @@
     RewriteRule ^Mermas/?$ app/controllers/mermasController.php [QSA,L]
     RewriteRule ^transmutaciones/?$ app/controllers/transmutacionesController.php [QSA,L]
     RewriteRule ^historialLotes/?$ app/controllers/lotesHistorialController.php [QSA,L]
-    RewriteRule ^comprasHistorial/?$ app/controllers/comprasHistorialController.php [QSA,L]
+    RewriteRule ^comprasHistorial/?$ app/controllers/comprasHistorialController.php [QSA,L] RewriteRule ^despachoshistorial/?$ app/controllers/despachoshistorialController.php [QSA,L]
 
     # --- FINANZAS Y TESORERÍA ---
     RewriteRule ^finanzas/?$ app/controllers/finanzasController.php [QSA,L]

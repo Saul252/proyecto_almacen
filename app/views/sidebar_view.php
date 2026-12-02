@@ -20,6 +20,8 @@ $modulos = [
             ['id' => 'clientesEstatus', 'url' => '/myvet/clientesEstatus', 'icon' => 'bi-person-bounding-box', 'label' => 'Estatus Clientes', 'active' => ($archivoActual == 'clientesEstatus.php')],
             ['id' => 'ventasVendedor', 'url' => '/myvet/ventasVendedor', 'icon' => 'bi-award-fill', 'label' => 'Ventas Vendedor', 'active' => ($archivoActual == 'historialPedidosVendedorController.php')],
             ['id' => 'ventashistorial', 'url' => '/myvet/ventashistorial', 'icon' => 'bi-journal-text', 'label' => 'Historial de Ventas', 'active' => ($archivoActual == 'ventasHistorialController.php')],
+            ['id' => 'despachoshistorial', 'url' => '/myvet/despachosHistorialController.php', 'icon' => 'bi-lightning-charge', 'label' => 'Historial Despachos', 'active' => ($archivoActual == 'despachosHistorialController.php'), 'color' => '#711987'],
+
             ['id' => 'comprobantes', 'url' => '/myvet/comprobantes', 'icon' => 'bi-patch-check-fill', 'label' => 'Crear Comprobantes', 'active' => ($archivoActual == 'comprobantesPagoController.php')],
             ['id' => 'registrarPagos', 'url' => '/myvet/registrarPagos', 'icon' => 'bi-wallet-fill', 'label' => 'Registrar Pagos', 'active' => ($archivoActual == 'registrarPagosController.php')],
             ['id' => 'historialPagos', 'url' => '/myvet/historialPagos', 'icon' => 'bi-coin', 'label' => 'Historial Pagos', 'active' => ($archivoActual == 'historialPagosController.php')],

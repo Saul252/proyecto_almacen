@@ -1319,6 +1319,270 @@ class RepartoModel
             throw new Exception("Error en la base de datos: " . $e->getMessage());
         }
     }
+    public function obtenerRutaDeEntregaPorEntregaGananciaporProducto($entrega_id, $idRuta)
+    {
+        $sql = "SELECT 
+        t.folio_viaje,
+        t.fecha_viaje,
+        t.fecha_llegada,
+        t.estatus_logistico,
+        t.unidad_nombre,
+        t.unidad_placas,
+        t.nombre_chofer,
+        t.ayudantes,
+        t.orden_visita,
+        t.direccion_entrega,
+        t.estatus_parada,
+        t.latitud,
+        t.longitud,
+        t.numeroVenta,
+        t.folio_venta,
+        t.cliente,
+        t.tel_cliente,
+        t.producto_id,
+        t.nombreProducto,
+        t.totalCantidad,
+        t.unidadMedida,
+        t.factor,
+        t.unidadReporte,
+        t.equi,
+        t.nombreEqui,
+        /* ── Desglose por lote ── */
+        t.lote_id,
+        t.codigo_lote,
+        t.cantidad_salida,
+        t.costo_lote,
+        t.venta_lote,
+        t.ganancia_lote
+    FROM (
+        SELECT 
+            tc.viaje_folio AS folio_viaje,
+            tc.fecha_creacion AS fecha_viaje,
+            trm.hora_llegada_real AS fecha_llegada,
+            trm.estado_reparto AS estatus_logistico,
+            tv.nombre AS unidad_nombre,
+            tv.placas AS unidad_placas,
+            u_chofer.nombre AS nombre_chofer,
+            (
+                SELECT GROUP_CONCAT(u_ayu.nombre SEPARATOR ' / ') 
+                FROM transporte_tripulantes_detalle ttd
+                INNER JOIN trabajadores u_ayu ON ttd.usuario_id = u_ayu.id
+                WHERE ttd.reparto_id = tc.reparto_id
+            ) AS ayudantes,
+            trp.orden_visita,
+            trp.descripcion_punto AS direccion_entrega,
+            trp.estado_punto AS estatus_parada,
+            trp.latitud, 
+            trp.longitud,
+            v.id AS numeroVenta,
+            v.folio AS folio_venta,
+            c.nombre_comercial AS cliente,
+            c.telefono AS tel_cliente,
+            p.id AS producto_id,
+            p.nombre AS nombreProducto,
+            m.cantidad AS totalCantidad,
+            p.unidad_medida AS unidadMedida,
+            p.factor_conversion AS factor,
+            p.unidad_reporte AS unidadReporte,
+            vd.equivalencia AS equi,
+            vd.nombre_odma AS nombreEqui,
+
+            /* ── Lote y su costo/ganancia ── */
+            ls.id AS lote_id,
+            ls.codigo_lote,
+            lms.cantidad_salida,
+            (lms.cantidad_salida * lms.costo_compra_historico)                        AS costo_lote,
+            (dv_lms.subtotal * (lms.cantidad_salida / NULLIF(dv_lms.cantidad, 0)))    AS venta_lote,
+            (dv_lms.subtotal * (lms.cantidad_salida / NULLIF(dv_lms.cantidad, 0)))
+              - (lms.cantidad_salida * lms.costo_compra_historico)                    AS ganancia_lote
+
+        FROM transporte_consolidacion tc
+        INNER JOIN transporte_repartos_maestro trm ON tc.reparto_id = trm.id
+        INNER JOIN transporte_vehiculos tv         ON tc.vehiculo_id = tv.id
+        INNER JOIN transporte_rutas_puntos trp     ON trm.id = trp.reparto_id
+        INNER JOIN movimientos m                   ON trm.entrega_venta_id = m.id
+        INNER JOIN productos p                     ON m.producto_id = p.id
+        LEFT  JOIN ventas v                        ON m.referencia_id = v.id
+        LEFT  JOIN (
+            SELECT dv.venta_id, dv.producto_id, odma.equivalencia, odma.nombre AS nombre_odma
+            FROM detalle_venta dv
+            INNER JOIN opciones_de_medida_adicional odma ON odma.id = dv.unidadMedida
+        ) vd ON vd.venta_id = v.id AND vd.producto_id = p.id
+        LEFT  JOIN clientes c                      ON v.id_cliente = c.id
+        LEFT  JOIN trabajadores u_chofer           ON trm.usuario_encargado_id = u_chofer.id
+        INNER JOIN entregas_venta en               ON en.venta_id = v.id
+
+        /* ── JOIN del lote, filtrado al producto de ESTE reparto ── */
+        LEFT JOIN detalle_venta dv_lms 
+            ON dv_lms.venta_id = v.id 
+           AND dv_lms.producto_id = p.id
+        LEFT JOIN lotes_movimientos_salida lms 
+            ON lms.detalle_venta_id = dv_lms.id 
+           AND lms.entrega_venta_id = en.id
+        LEFT JOIN lotes_stock ls 
+            ON ls.id = lms.lote_id
+
+        WHERE en.id = ?
+          AND tc.entrega_id = ?
+
+        GROUP BY 
+            tc.viaje_folio,
+            trp.descripcion_punto,
+            p.id,
+            ls.id
+    ) t
+    ORDER BY t.fecha_viaje DESC, t.orden_visita ASC, t.nombreProducto ASC, t.lote_id ASC";
+
+        $stmt = $this->db->prepare($sql);
+        if (!$stmt) {
+            die($this->db->error);
+        }
+        $stmt->bind_param("ii", $entrega_id, $entrega_id);
+        $stmt->execute();
+        $resultado = $stmt->get_result();
+
+        $data = [];
+        while ($row = $resultado->fetch_assoc()) {
+            $data[] = $row;
+        }
+        return $data;
+    }
+    public function obtenergaGananciaporVenta($entrega_id)
+    {
+        $sql = "SELECT 
+            t.folio_viaje,
+            t.fecha_viaje,
+            t.fecha_llegada,
+            t.estatus_logistico,
+            t.unidad_nombre,
+            t.unidad_placas,
+            t.nombre_chofer,
+            t.ayudantes,
+            t.orden_visita,
+            t.direccion_entrega,
+            t.estatus_parada,
+            t.latitud,
+            t.longitud,
+            t.numeroVenta,
+            t.folio_venta,
+            t.cliente,
+            t.tel_cliente,
+            t.producto_id,
+            t.nombreProducto,
+            t.totalCantidad,
+            t.unidadMedida,
+            t.factor,
+            t.unidadReporte,
+            t.equi,
+            t.nombreEqui,
+            /* ── Desglose por lote ── */
+            t.lote_id,
+            t.codigo_lote,
+            t.cantidad_salida,
+            t.costo_lote,
+            t.venta_lote,
+            t.ganancia_lote
+        FROM (
+            SELECT 
+                tc.viaje_folio AS folio_viaje,
+                COALESCE(tc.fecha_creacion, en.fecha, v.fecha) AS fecha_viaje,
+                trm.hora_llegada_real AS fecha_llegada,
+                trm.estado_reparto AS estatus_logistico,
+                tv.nombre AS unidad_nombre,
+                tv.placas AS unidad_placas,
+                u_chofer.nombre AS nombre_chofer,
+                (
+                    SELECT GROUP_CONCAT(DISTINCT u_ayu.nombre SEPARATOR ' / ') 
+                    FROM transporte_tripulantes_detalle ttd
+                    INNER JOIN trabajadores u_ayu ON ttd.usuario_id = u_ayu.id
+                    WHERE ttd.reparto_id = tc.reparto_id
+                ) AS ayudantes,
+                trp.orden_visita,
+                COALESCE(trp.descripcion_punto, c.direccion) AS direccion_entrega,
+                trp.estado_punto AS estatus_parada,
+                trp.latitud, 
+                trp.longitud,
+                v.id AS numeroVenta,
+                v.folio AS folio_venta,
+                c.nombre_comercial AS cliente,
+                c.telefono AS tel_cliente,
+                p.id AS producto_id,
+                p.nombre AS nombreProducto,
+                dv.cantidad AS totalCantidad,
+                p.unidad_medida AS unidadMedida,
+                p.factor_conversion AS factor,
+                p.unidad_reporte AS unidadReporte,
+                odma.equivalencia AS equi,
+                odma.nombre AS nombreEqui,
+
+                /* ── Lote y su costo/ganancia ── */
+                ls.id AS lote_id,
+                ls.codigo_lote,
+                lms.cantidad_salida,
+                (lms.cantidad_salida * lms.costo_compra_historico) AS costo_lote,
+                (dv.subtotal * (lms.cantidad_salida / NULLIF(dv.cantidad, 0))) AS venta_lote,
+                (dv.subtotal * (lms.cantidad_salida / NULLIF(dv.cantidad, 0)))
+                    - (lms.cantidad_salida * lms.costo_compra_historico) AS ganancia_lote
+
+            FROM ventas v
+            INNER JOIN detalle_venta dv
+                ON dv.venta_id = v.id
+            INNER JOIN productos p
+                ON p.id = dv.producto_id
+            LEFT JOIN lotes_movimientos_salida lms
+                ON lms.detalle_venta_id = dv.id
+            LEFT JOIN entregas_venta en
+                ON en.venta_id = v.id
+               AND (lms.entrega_venta_id = en.id OR lms.entrega_venta_id IS NULL)
+            LEFT JOIN lotes_stock ls
+                ON ls.id = lms.lote_id
+            LEFT JOIN opciones_de_medida_adicional odma
+                ON odma.id = dv.unidadMedida
+            LEFT JOIN clientes c
+                ON c.id = v.id_cliente
+
+            /* ── Datos logísticos opcionales ── */
+            LEFT JOIN movimientos m
+                ON m.referencia_id = v.id
+               AND m.producto_id = p.id
+            LEFT JOIN transporte_repartos_maestro trm
+                ON trm.entrega_venta_id = m.id
+            LEFT JOIN transporte_consolidacion tc
+                ON tc.reparto_id = trm.id
+            LEFT JOIN transporte_vehiculos tv
+                ON tv.id = tc.vehiculo_id
+            LEFT JOIN transporte_rutas_puntos trp
+                ON trp.reparto_id = trm.id
+            LEFT JOIN trabajadores u_chofer
+                ON u_chofer.id = trm.usuario_encargado_id
+
+            WHERE v.id = ?
+
+            GROUP BY 
+                v.id,
+                dv.id,
+                p.id,
+                COALESCE(lms.id, 0),
+                COALESCE(ls.id, 0),
+                COALESCE(en.id, 0)
+        ) t
+        ORDER BY t.fecha_viaje DESC, t.orden_visita ASC, t.nombreProducto ASC, t.lote_id ASC";
+
+        $stmt = $this->db->prepare($sql);
+        if (!$stmt) {
+            die($this->db->error);
+        }
+        $ventaId = (int) $entrega_id;
+        $stmt->bind_param("i", $ventaId);
+        $stmt->execute();
+        $resultado = $stmt->get_result();
+
+        $data = [];
+        while ($row = $resultado->fetch_assoc()) {
+            $data[] = $row;
+        }
+        return $data;
+    }
     public function obtenerEntregasPorVenta($idVenta)
     {
 
@@ -2112,17 +2376,17 @@ ORDER BY t.fecha_viaje DESC";
             foreach ($idsMovimientos as $index => $idMovimiento) {
                 $idMovimiento = intval($idMovimiento);
 
-                // 1. Obtener movimiento
+                // 1. Obtener movimiento (entrega_id viene directo de movimientos)
                 $sqlMov = "SELECT m.id, m.producto_id, m.almacen_origen_id, m.cantidad,
-                              dv.id as det_venta_id, dv.precio_unitario as precio_pactado,
-                              ev.id as entrega_id
+                              m.entrega_id,
+                              dv.id AS det_venta_id,
+                              dv.precio_unitario AS precio_pactado
                        FROM movimientos m
-                       LEFT JOIN detalle_venta dv 
-                            ON m.referencia_id = dv.venta_id 
+                       LEFT JOIN detalle_venta dv
+                            ON m.referencia_id = dv.venta_id
                            AND m.producto_id = dv.producto_id
-                       LEFT JOIN entregas_venta ev 
-                            ON dv.venta_id = ev.venta_id
-                       WHERE m.id = $idMovimiento 
+                       WHERE m.id = $idMovimiento
+                       ORDER BY dv.id ASC
                        LIMIT 1";
 
                 $resMov = $this->db->query($sqlMov);
@@ -2138,6 +2402,10 @@ ORDER BY t.fecha_viaje DESC";
                 $entrega_id = intval($mov['entrega_id'] ?? 0);
                 $det_venta_id = intval($mov['det_venta_id'] ?? 0);
                 $precio_pactado = floatval($mov['precio_pactado'] ?? 0);
+
+                if ($entrega_id <= 0) {
+                    throw new Exception("El movimiento $idMovimiento no tiene entrega_id asignado.");
+                }
 
                 // ===================================================
                 // SI EXISTE LOTE ESPECÍFICO -> USAR ESE

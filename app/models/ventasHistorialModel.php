@@ -12,7 +12,143 @@ class VentaHistorialModel
     {
         $this->db = $db;
     }
+    public function obtenerVentasFiltradasConGanancia($filtros, $rol_id, $almacen_sesion)
+    {
+        $where = " WHERE v.id>1";
 
+        // Seguridad por Almacén
+        if ($rol_id != 1) {
+            $where .= " AND v.almacen_id = $almacen_sesion ";
+        } elseif (!empty($filtros['almacen'])) {
+            $where .= " AND v.almacen_id = " . intval($filtros['almacen']);
+        }
+
+        // Buscador (Folio o Cliente)
+        if (!empty($filtros['search'])) {
+            $s = $this->db->real_escape_string($filtros['search']);
+            $where .= " AND (c.nombre_comercial LIKE '%$s%' OR en.id LIKE '%$s%' OR vh.nombre LIKE '%$s%' OR vh.placas LIKE '%$s%') ";
+        }
+
+        // Estatus Entrega
+
+
+        // Vendedor
+        if (!empty($filtros['encargado'])) {
+            $st = $this->db->real_escape_string($filtros['encargado']);
+            $where .= " AND t.id = '$st' ";
+        }
+
+        // Rango de Fechas
+        if (!empty($filtros['rango']) && $filtros['rango'] !== 'todos') {
+            $where .= $this->construirFiltroFechaEntrega($filtros);
+        }
+
+        // Filtro por Estado de Pago (Saldo)
+        $having = "";
+        if (!empty($filtros['pago'])) {
+            $having = ($filtros['pago'] == 'deuda')
+                ? " HAVING (v.total - pagado) > 0.01 "
+                : " HAVING (v.total - pagado) <= 0.01 ";
+        }
+
+        $sql = "SELECT 
+    ROW_NUMBER() OVER (ORDER BY en.id ASC) AS num_registro,
+    en.id            AS entrega_id,
+    v.id as venta_id_id,
+    v.folio          AS venta_id,
+    a.nombre         AS almacen_origen,
+    t.nombre         AS encargado,
+    vh.nombre        AS vehiculo_nombre,
+    vh.placas        AS placas,
+    vh.tipo,
+    en.usuario_id,
+    en.fecha,
+    tc.id            AS folio,
+    c.nombre_comercial AS cliente,
+    MAX(trp.descripcion_punto) AS direccion_entrega,
+    IFNULL(tc.viaje_folio, 'Sin Viaje Asignado') AS viaje_folio,
+    IFNULL(tc.vehiculo_id, 999) AS vehiculo,
+/* ✅ costo — idéntico */
+(
+    SELECT IFNULL(SUM(lms.cantidad_salida * lms.costo_compra_historico), 0)
+    FROM lotes_movimientos_salida lms
+    WHERE lms.entrega_venta_id = en.id
+) AS costo_mercancia_vendida,
+
+/* ✅ venta pactada — JOIN por detalle_venta_id (no por producto_id) */
+/* venta pactada */
+(
+    SELECT IFNULL(SUM(
+        dv_inner.subtotal * (lms.cantidad_salida / NULLIF(dv_inner.cantidad, 0))
+    ), 0)
+    FROM lotes_movimientos_salida lms
+    INNER JOIN detalle_venta dv_inner ON dv_inner.id = lms.detalle_venta_id
+    WHERE lms.entrega_venta_id = en.id
+) AS venta_pactada_total,
+
+/* ganancia */
+(
+    SELECT IFNULL(SUM(
+        dv_inner.subtotal * (lms.cantidad_salida / NULLIF(dv_inner.cantidad, 0))
+        - lms.cantidad_salida * lms.costo_compra_historico
+    ), 0)
+    FROM lotes_movimientos_salida lms
+    INNER JOIN detalle_venta dv_inner ON dv_inner.id = lms.detalle_venta_id
+    WHERE lms.entrega_venta_id = en.id
+) AS ganancia
+FROM entregas_venta en
+INNER JOIN ventas v ON v.id = en.venta_id
+
+INNER JOIN transporte_repartos_maestro trm 
+    ON trm.id = (
+        SELECT trm_sub.id 
+        FROM transporte_repartos_maestro trm_sub
+        INNER JOIN movimientos m_sub       ON trm_sub.entrega_venta_id = m_sub.id
+        INNER JOIN detalle_entrega de_sub  ON de_sub.entrega_id = en.id
+        INNER JOIN detalle_venta dv_sub    ON dv_sub.id = de_sub.detalle_venta_id
+        WHERE m_sub.referencia_id = en.venta_id 
+          AND m_sub.producto_id   = dv_sub.producto_id
+        ORDER BY trm_sub.id DESC
+        LIMIT 1
+    )
+INNER JOIN transporte_consolidacion tc ON tc.reparto_id = trm.id
+INNER JOIN transporte_rutas_puntos trp ON trp.entrega_id = en.id
+LEFT  JOIN trabajadores t               ON t.id = trm.usuario_encargado_id
+LEFT  JOIN transporte_vehiculos vh      ON vh.id = trm.vehiculo_id   /* ✅ FIX: faltaba = vh.id */
+INNER JOIN usuarios u                   ON u.id  = v.vendedor_id
+INNER JOIN clientes c                   ON c.id  = v.id_cliente
+INNER JOIN almacenes a                  ON a.id  = v.almacen_id
+
+
+$where 
+GROUP BY 
+    en.id, en.venta_id, en.usuario_id, en.fecha,
+    tc.id, tc.viaje_folio, tc.vehiculo_id, v.fecha
+$having
+ORDER BY v.fecha DESC";
+
+        $res = $this->db->query($sql);
+        return $res ? $res->fetch_all(MYSQLI_ASSOC) : [];
+    }
+    private function construirFiltroFechaEntrega($f)
+    {
+        switch ($f['rango']) {
+            case 'hoy':
+                return " AND DATE(v.fecha) = CURDATE() ";
+            case 'ayer':
+                return " AND DATE(v.fecha) = SUBDATE(CURDATE(),1) ";
+            case 'semana':
+                return " AND YEARWEEK(v.fecha, 1) = YEARWEEK(CURDATE(), 1) ";
+            case 'mes':
+                return " AND MONTH(v.fecha) = MONTH(CURDATE()) AND YEAR(v.fecha) = YEAR(CURDATE()) ";
+            case 'personalizado':
+                $ini = $this->db->real_escape_string($f['inicio']);
+                $fin = $this->db->real_escape_string($f['fin']);
+                return " AND DATE(en.fecha) BETWEEN '$ini' AND '$fin' ";
+            default:
+                return "";
+        }
+    }
     public function obtenerVentasFiltradas($filtros, $rol_id, $almacen_sesion)
     {
         $where = " WHERE v.id>1";

@@ -23,6 +23,8 @@ $gruposModulos = [
             ['id' => 'clientesEstatus', 'url' => '/myvet/clientesEstatus', 'icon' => 'bi-person-bounding-box', 'class' => 'text-success', 'label' => 'Estatus Clientes'],
             ['id' => 'ventasVendedor', 'url' => '/myvet/ventasVendedor', 'icon' => 'bi-award-fill', 'class' => 'text-primary', 'label' => 'Ventas Vendedor'],
             ['id' => 'ventashistorial', 'url' => '/myvet/ventashistorial', 'icon' => 'bi-journal-text', 'class' => 'text-secondary', 'label' => 'Historial Ventas'],
+            ['id' => 'despachoshistorial', 'url' => '/myvet/despachoshistorial', 'icon' => 'bi-lightning-charge', 'class' => 'text-secondary', 'label' => 'Historial Despachos'],
+
             ['id' => 'comprobantes', 'url' => '/myvet/comprobantes', 'icon' => 'bi-patch-check-fill', 'class' => 'text-info', 'label' => 'Comprobantes'],
             ['id' => 'registrarPagos', 'url' => '/myvet/registrarPagos', 'icon' => 'bi-wallet-fill', 'class' => 'text-success', 'label' => 'Registrar Pagos'],
             ['id' => 'historialPagos', 'url' => '/myvet/historialPagos', 'icon' => 'bi-coin', 'class' => 'text-danger', 'label' => 'Historial Pagos'],
