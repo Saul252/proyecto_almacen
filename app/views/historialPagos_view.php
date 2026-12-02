@@ -204,13 +204,14 @@
         renderizarLayout($paginaActual);
     } ?>
     <div class="main-content">
-        <div class="container-fluid">
+        <div class="velo-tema p-2">
+            <div class="container-fluid">
             <div class="d-flex justify-content-between align-items-center mb-4">
                 <h3 class="fw-bold card-title-text m-0">Historial de Pagos</h3>
                 <div id="loader" class="spinner-border spinner-border-sm text-secondary d-none"></div>
             </div>
 <div class="card border-0 shadow-sm mb-4 bg-body-tertiary">
-    <div class="card-body p-3 p-md-4">
+    <div class="velo-tema p-3 p-md-4">
         <div class="row g-3 align-items-end">
 
             <!-- Buscador -->
@@ -327,6 +328,7 @@
                 </div>
             </div>
 
+        </div>
         </div>
 
         <div class="modal fade" id="modalDetalle" tabindex="-1">
@@ -914,8 +916,11 @@
                     // Generar e insertar la fila de totales
                     let filaTotales = `<tr class="table-light fw-bold border-top border-dark">
     <td class="ps-3" colspan="6">TOTAL COBRADO EN HISTORIAL</td>
-    <td class="text-success">$${totalMontoCobrado.toFixed(2)}</td>
     <td></td>
+     <td></td>
+     <td class="text-success">$${totalMontoCobrado.toFixed(2)}</td>
+     <td></td>
+     <td></td>
 </tr>`;
 
                     $('#tablaVentas tbody').append(filaTotales);

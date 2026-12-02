@@ -115,79 +115,85 @@
             </div>
         <?php endif; ?>
 
-        <div class="d-flex align-items-center mb-4">
-            <div class="bg-danger text-white rounded-3 p-3 me-3 shadow-sm">
-                <i class="fas fa-box-open fa-lg"></i>
+        <div class="velo-tema p-2">
+            <div class="d-flex align-items-center mb-4">
+                <div class="bg-danger text-white rounded-3 p-3 me-3 shadow-sm">
+                    <i class="fas fa-box-open fa-lg"></i>
+                </div>
+                <div>
+                    <h2 class="header-title mb-0">Gestión de Mermas</h2>
+                    <p class="text-body-secondary mb-0">Registra pérdidas o bajas de inventario</p>
+                </div>
             </div>
-            <div>
-                <h2 class="header-title mb-0">Gestión de Mermas</h2>
-                <p class="text-body-secondary mb-0">Registra pérdidas o bajas de inventario</p>
-            </div>
-        </div>
 
-        <!-- FORMULARIO NUEVA MERMA -->
-        <div class="card card-apple mb-4">
-            <div class="card-body p-4 p-md-5">
-                <form id="formMerma" action="/myvet/app/controllers/mermasController.php?action=guardarMerma"
-                    method="POST">
-                    <div class="row g-4">
-                        <div class="col-md-4">
-                            <label class="form-label small text-uppercase fw-bold text-body-secondary">Almacén de
-                                Origen</label>
-                            <select name="almacen_id" id="merma_almacen" class="form-select" required>
-                                <option value="">Seleccione...</option>
-                                <?php foreach ($almacenes as $a): ?>
-                                    <option value="<?= $a['id'] ?>"><?= htmlspecialchars($a['nombre']) ?></option>
-                                <?php endforeach; ?>
-                            </select>
-                        </div>
-                        <div class="col-md-4">
-                            <label class="form-label small text-uppercase fw-bold text-body-secondary">Producto</label>
-                            <select name="producto_id" id="merma_producto" class="form-select" disabled required>
-                                <option value="">Seleccione almacén</option>
-                            </select>
-                        </div>
-                        <div class="col-md-4">
-                            <label class="form-label small text-uppercase fw-bold text-body-secondary">Lote
-                                Específico</label>
-                            <select name="lote_id" id="merma_lote" class="form-select" disabled required>
-                                <option value="">Seleccione producto</option>
-                            </select>
-                        </div>
+            <!-- FORMULARIO NUEVA MERMA -->
+            <div class="card card-apple mb-4">
+                <div class="card-body p-4 p-md-5">
+                    <form id="formMerma" action="/myvet/app/controllers/mermasController.php?action=guardarMerma"
+                        method="POST">
+                        <div class="row g-4">
+                            <div class="col-md-4">
+                                <label class="form-label small text-uppercase fw-bold text-body-secondary">Almacén de
+                                    Origen</label>
+                                <select name="almacen_id" id="merma_almacen" class="form-select" required>
+                                    <option value="">Seleccione...</option>
+                                    <?php foreach ($almacenes as $a): ?>
+                                        <option value="<?= $a['id'] ?>">
+                                            <?= htmlspecialchars($a['nombre']) ?>
+                                        </option>
+                                    <?php endforeach; ?>
+                                </select>
+                            </div>
+                            <div class="col-md-4">
+                                <label
+                                    class="form-label small text-uppercase fw-bold text-body-secondary">Producto</label>
+                                <select name="producto_id" id="merma_producto" class="form-select" disabled required>
+                                    <option value="">Seleccione almacén</option>
+                                </select>
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label small text-uppercase fw-bold text-body-secondary">Lote
+                                    Específico</label>
+                                <select name="lote_id" id="merma_lote" class="form-select" disabled required>
+                                    <option value="">Seleccione producto</option>
+                                </select>
+                            </div>
 
-                        <div class="col-md-4">
-                            <label class="form-label small text-uppercase fw-bold text-body-secondary">Cantidad a
-                                Retirar</label>
-                            <input type="number" step="0.01" min="0.01" name="cantidad" id="merma_cantidad"
-                                class="form-control form-control-lg" placeholder="0.00" required>
-                            <div class="mt-2">
-                                <span class="stock-badge">Disponible: <strong id="stock_disponible">0</strong></span>
+                            <div class="col-md-4">
+                                <label class="form-label small text-uppercase fw-bold text-body-secondary">Cantidad a
+                                    Retirar</label>
+                                <input type="number" step="0.01" min="0.01" name="cantidad" id="merma_cantidad"
+                                    class="form-control form-control-lg" placeholder="0.00" required>
+                                <div class="mt-2">
+                                    <span class="stock-badge">Disponible: <strong
+                                            id="stock_disponible">0</strong></span>
+                                </div>
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label small text-uppercase fw-bold text-body-secondary">Motivo de
+                                    Merma</label>
+                                <select name="tipo_merma" class="form-select form-select-lg" required>
+                                    <option value="daño">📦 Daño / Rotura</option>
+                                    <option value="robo">⚠️ Robo / Extravío</option>
+                                    <option value="caducidad">⌛ Caducidad</option>
+                                    <option value="otro">🔍 Otro motivo</option>
+                                </select>
+                            </div>
+                            <div class="col-md-4">
+                                <label
+                                    class="form-label small text-uppercase fw-bold text-body-secondary">Observaciones</label>
+                                <textarea name="observaciones" class="form-control text-uppercase" rows="1"
+                                    placeholder="Detalles adicionales..."></textarea>
                             </div>
                         </div>
-                        <div class="col-md-4">
-                            <label class="form-label small text-uppercase fw-bold text-body-secondary">Motivo de
-                                Merma</label>
-                            <select name="tipo_merma" class="form-select form-select-lg" required>
-                                <option value="daño">📦 Daño / Rotura</option>
-                                <option value="robo">⚠️ Robo / Extravío</option>
-                                <option value="caducidad">⌛ Caducidad</option>
-                                <option value="otro">🔍 Otro motivo</option>
-                            </select>
-                        </div>
-                        <div class="col-md-4">
-                            <label
-                                class="form-label small text-uppercase fw-bold text-body-secondary">Observaciones</label>
-                            <textarea name="observaciones" class="form-control text-uppercase" rows="1"
-                                placeholder="Detalles adicionales..."></textarea>
-                        </div>
-                    </div>
 
-                    <div class="mt-5 border-top pt-4 text-end">
-                        <button type="submit" class="btn btn-apple-danger btn-lg text-white">
-                            <i class="fas fa-minus-circle me-2"></i> Confirmar Registro de Merma
-                        </button>
-                    </div>
-                </form>
+                        <div class="mt-5 border-top pt-4 text-end">
+                            <button type="submit" class="btn btn-apple-danger btn-lg text-white">
+                                <i class="fas fa-minus-circle me-2"></i> Confirmar Registro de Merma
+                            </button>
+                        </div>
+                    </form>
+                </div>
             </div>
         </div>
 

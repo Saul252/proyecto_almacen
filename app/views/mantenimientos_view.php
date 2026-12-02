@@ -173,230 +173,235 @@ $estadosUnidad = [
     } ?>
 
     <main class="main-content">
-        <!-- ===================== ENCABEZADO ===================== -->
-        <div class="card  shadow-sm mb-4">
-            <div class="card-body">
-                <div class="row align-items-center">
+        <div class="velo-tema">
 
-                    <div class="col-lg-6">
-                        <h2 class="fw-bold  mb-1">
-                            <i class="bi bi-tools text-primary me-2"></i>
-                            Mantenimiento
-                        </h2>
-                        <p class="text-body-secondary mb-0">
-                            Administración y seguimiento de mantenimientos de vehículos
-                        </p>
-                    </div>
+            <!-- ===================== ENCABEZADO ===================== -->
+            <div class="card  shadow-sm mb-4">
+                <div class="card-body velo-tema">
+                    <div class="row align-items-center">
 
-                    <div class="col-lg-6">
-                        <div class="d-flex flex-wrap justify-content-lg-end gap-2 mt-3 mt-lg-0">
-
-                            <button class="btn btn-primary rounded-pill px-4 shadow-sm" onclick="nuevoMantenimiento()">
-                                <i class="bi bi-plus-circle me-2"></i>
-                                Nuevo mantenimiento
-                            </button>
-
-                            <button class="btn btn-success rounded-pill px-4 shadow-sm" onclick="abrirModalGasto()">
-                                <i class="bi bi-box-seam me-2"></i>
-                                Suministros
-                            </button>
-
-                            <button class="btn btn-warning  rounded-pill px-4 shadow-sm fw-semibold"
-                                data-bs-toggle="modal" data-bs-target="#modalAsignarInsumoMantenimiento">
-
-                                <i class="bi bi-tools me-2"></i>
-                                Asignar Insumos
-                            </button>
-
-                            <a href="/myvet/app/controllers/historialInsumosController.php"
-                                class="btn btn-info rounded-pill px-4 shadow-sm text-white">
-
-                                <i class="bi bi-graph-up-arrow me-2"></i>
-                                Uso de insumos
-                            </a>
-                            <button
-                                class="btn btn-primary rounded-pill px-4 fw-semibold shadow-sm d-flex align-items-center gap-2"
-                                onclick="abrirModalEditarInsumos()">
-                                <i class="bi bi-box-seam-fill"></i> Editar Insumos
-                            </button>
-
+                        <div class="col-lg-6">
+                            <h2 class="fw-bold  mb-1">
+                                <i class="bi bi-tools text-primary me-2"></i>
+                                Mantenimiento
+                            </h2>
+                            <p class="text-body-secondary mb-0">
+                                Administración y seguimiento de mantenimientos de vehículos
+                            </p>
                         </div>
-                    </div>
 
+                        <div class="col-lg-6">
+                            <div class="d-flex flex-wrap justify-content-lg-end gap-2 mt-3 mt-lg-0">
+
+                                <button class="btn btn-primary rounded-pill px-4 shadow-sm"
+                                    onclick="nuevoMantenimiento()">
+                                    <i class="bi bi-plus-circle me-2"></i>
+                                    Nuevo mantenimiento
+                                </button>
+
+                                <button class="btn btn-success rounded-pill px-4 shadow-sm" onclick="abrirModalGasto()">
+                                    <i class="bi bi-box-seam me-2"></i>
+                                    Suministros
+                                </button>
+
+                                <button class="btn btn-warning  rounded-pill px-4 shadow-sm fw-semibold"
+                                    data-bs-toggle="modal" data-bs-target="#modalAsignarInsumoMantenimiento">
+
+                                    <i class="bi bi-tools me-2"></i>
+                                    Asignar Insumos
+                                </button>
+
+                                <a href="/myvet/app/controllers/historialInsumosController.php"
+                                    class="btn btn-info rounded-pill px-4 shadow-sm text-white">
+
+                                    <i class="bi bi-graph-up-arrow me-2"></i>
+                                    Uso de insumos
+                                </a>
+                                <button
+                                    class="btn btn-primary rounded-pill px-4 fw-semibold shadow-sm d-flex align-items-center gap-2"
+                                    onclick="abrirModalEditarInsumos()">
+                                    <i class="bi bi-box-seam-fill"></i> Editar Insumos
+                                </button>
+
+                            </div>
+                        </div>
+
+                    </div>
                 </div>
             </div>
-        </div>
 
 
-        <!-- ===================== FILTROS ===================== -->
+            <!-- ===================== FILTROS ===================== -->
 
-        <div class="card  shadow-sm mb-4">
-            <div class="card-header  ">
-                <h6 class="mb-0 fw-bold">
-                    <i class="bi bi-funnel-fill text-primary me-2"></i>
-                    Filtros de búsqueda
-                </h6>
-            </div>
-
-            <div class="card-body">
-
-                <div class="row g-3 align-items-end">
-
-                    <div class="col-lg-3">
-                        <label class="form-label fw-semibold small">
-                            Buscar
-                        </label>
-
-                        <div class="input-group">
-                            <span class="input-group-text ">
-                                <i class="bi bi-search"></i>
-                            </span>
-
-                            <input type="text" id="f_search" class="form-control" placeholder="ID, nombre, placas..."
-                                onkeyup="getMantenimientos()">
-                        </div>
-                    </div>
-
-
-                    <div class="col-lg-2">
-                        <label class="form-label fw-semibold small">
-                            Vehículo
-                        </label>
-
-                        <select class="form-select" id="select-vehiculos" onchange="getMantenimientos()">
-
-                            <option value="">Todos</option>
-
-                            <?php foreach ($vehiculos as $ve): ?>
-
-                                <option value="<?= $ve['id'] ?>">
-                                    <?= $ve['nombre'] ?>
-                                </option>
-
-                            <?php endforeach; ?>
-
-                        </select>
-                    </div>
-
-
-                    <div class="col-lg-2">
-
-                        <label class="form-label fw-semibold small">
-                            Periodo
-                        </label>
-
-                        <select id="f_rango" class="form-select" onchange="togglePerso()">
-
-                            <option value="hoy">Hoy</option>
-                            <option value="ayer">Ayer</option>
-                            <option value="semana" selected>Semana</option>
-                            <option value="mes">Mes</option>
-                            <option value="todos">Historial Completo</option>
-                            <option value="personalizado">Personalizado</option>
-
-                        </select>
-
-                    </div>
-
-
-                    <div class="col-lg-3 d-none" id="div_p">
-
-                        <label class="form-label fw-semibold small">
-                            Rango de fechas
-                        </label>
-
-                        <div class="input-group">
-
-                            <input type="date" id="f_ini" class="form-control" onchange="getMantenimientos()">
-
-                            <span class="input-group-text">
-                                a
-                            </span>
-
-                            <input type="date" id="f_fin" class="form-control" onchange="getMantenimientos()">
-
-                        </div>
-
-                    </div>
-
-
-                    <div class="col-lg-2">
-
-                        <label class="form-label fw-semibold small">
-                            Almacén
-                        </label>
-
-                        <select id="f_almacen" class="form-select" onchange="getMantenimientos()">
-
-                            <?php if ($tipo == 1): ?>
-                                <option value="">Todos</option>
-                            <?php endif; ?>
-
-                            <?php foreach ($almacenes as $a): ?>
-                                <option value="<?= $a['id'] ?>" <?= ($a['id'] == $_SESSION['almacen_id']) ? 'selected' : '' ?>>
-                                    <?= htmlspecialchars($a['nombre']) ?>
-                                </option>
-                            <?php endforeach; ?>
-
-                        </select>
-
-                    </div>
-
-                </div>
-
-            </div>
-
-        </div>
-
-
-
-        <!-- ===================== TABLA ===================== -->
-
-        <div class="card  shadow-sm">
-
-            <div class="card-header ">
-
-                <div class="d-flex justify-content-between align-items-center">
-
-                    <h6 class="fw-bold mb-0">
-                        <i class="bi bi-table text-primary me-2"></i>
-                        Lista de mantenimientos
+            <div class="velo-tema  shadow-sm mb-4">
+                <div class="velo-tema  ">
+                    <h6 class="mb-0 fw-bold">
+                        <i class="bi bi-funnel-fill text-primary me-2"></i>
+                        Filtros de búsqueda
                     </h6>
+                </div>
 
-                    <span class="badge bg-primary fs-6">
-                        Historial
-                    </span>
+                <div class="card-body">
+
+                    <div class="row g-3 align-items-end">
+
+                        <div class="col-lg-3">
+                            <label class="form-label fw-semibold small">
+                                Buscar
+                            </label>
+
+                            <div class="input-group">
+                                <span class="input-group-text ">
+                                    <i class="bi bi-search"></i>
+                                </span>
+
+                                <input type="text" id="f_search" class="form-control"
+                                    placeholder="ID, nombre, placas..." onkeyup="getMantenimientos()">
+                            </div>
+                        </div>
+
+
+                        <div class="col-lg-2">
+                            <label class="form-label fw-semibold small">
+                                Vehículo
+                            </label>
+
+                            <select class="form-select" id="select-vehiculos" onchange="getMantenimientos()">
+
+                                <option value="">Todos</option>
+
+                                <?php foreach ($vehiculos as $ve): ?>
+
+                                    <option value="<?= $ve['id'] ?>">
+                                        <?= $ve['nombre'] ?>
+                                    </option>
+
+                                <?php endforeach; ?>
+
+                            </select>
+                        </div>
+
+
+                        <div class="col-lg-2">
+
+                            <label class="form-label fw-semibold small">
+                                Periodo
+                            </label>
+
+                            <select id="f_rango" class="form-select" onchange="togglePerso()">
+
+                                <option value="hoy">Hoy</option>
+                                <option value="ayer">Ayer</option>
+                                <option value="semana" selected>Semana</option>
+                                <option value="mes">Mes</option>
+                                <option value="todos">Historial Completo</option>
+                                <option value="personalizado">Personalizado</option>
+
+                            </select>
+
+                        </div>
+
+
+                        <div class="col-lg-3 d-none" id="div_p">
+
+                            <label class="form-label fw-semibold small">
+                                Rango de fechas
+                            </label>
+
+                            <div class="input-group">
+
+                                <input type="date" id="f_ini" class="form-control" onchange="getMantenimientos()">
+
+                                <span class="input-group-text">
+                                    a
+                                </span>
+
+                                <input type="date" id="f_fin" class="form-control" onchange="getMantenimientos()">
+
+                            </div>
+
+                        </div>
+
+
+                        <div class="col-lg-2">
+
+                            <label class="form-label fw-semibold small">
+                                Almacén
+                            </label>
+
+                            <select id="f_almacen" class="form-select" onchange="getMantenimientos()">
+
+                                <?php if ($tipo == 1): ?>
+                                    <option value="">Todos</option>
+                                <?php endif; ?>
+
+                                <?php foreach ($almacenes as $a): ?>
+                                    <option value="<?= $a['id'] ?>" <?= ($a['id'] == $_SESSION['almacen_id']) ? 'selected' : '' ?>>
+                                        <?= htmlspecialchars($a['nombre']) ?>
+                                    </option>
+                                <?php endforeach; ?>
+
+                            </select>
+
+                        </div>
+
+                    </div>
 
                 </div>
 
             </div>
 
-            <div class="table-responsive" style="max-height:65vh;">
 
-                <table class="table table-hover table-striped align-middle mb-0" id="tablaMantenimientos">
 
-                    <thead class="table-dark sticky-top">
+            <!-- ===================== TABLA ===================== -->
 
-                        <tr>
+            <div class="card  shadow-sm">
 
-                            <th>Fecha</th>
-                            <th>ID</th>
-                            <th>Almacén</th>
-                            <th>Vehículo</th>
-                            <th class="text-center">Placas</th>
-                            <th>Tipo</th>
-                            <th>Razón</th>
+                <div class="card-header ">
 
-                            <th class="text-center">Kilometraje</th>
-                            <th class="text-center">Acciones</th>
+                    <div class="d-flex justify-content-between align-items-center">
 
-                        </tr>
+                        <h6 class="fw-bold mb-0">
+                            <i class="bi bi-table text-primary me-2"></i>
+                            Lista de mantenimientos
+                        </h6>
 
-                    </thead>
+                        <span class="badge bg-primary fs-6">
+                            Historial
+                        </span>
 
-                    <tbody></tbody>
+                    </div>
 
-                </table>
+                </div>
+
+                <div class="table-responsive" style="max-height:65vh;">
+
+                    <table class="table table-hover table-striped align-middle mb-0" id="tablaMantenimientos">
+
+                        <thead class="table-dark sticky-top">
+
+                            <tr>
+
+                                <th>Fecha</th>
+                                <th>ID</th>
+                                <th>Almacén</th>
+                                <th>Vehículo</th>
+                                <th class="text-center">Placas</th>
+                                <th>Tipo</th>
+                                <th>Razón</th>
+
+                                <th class="text-center">Kilometraje</th>
+                                <th class="text-center">Acciones</th>
+
+                            </tr>
+
+                        </thead>
+
+                        <tbody></tbody>
+
+                    </table>
+
+                </div>
 
             </div>
 

@@ -44,9 +44,19 @@ error_reporting(E_ALL);
                         <h1 class="h3 fw-bold mb-1">Comprobante de pago</h1>
                         <p class="text-body-secondary small mb-0">Gestión de Comprobate de pago</p>
                     </div>
-                    <div class="col-md-4 text-md-end">
-                        <button type="button" class="btn btn-dark" onclick="nuevaCotizacion()">
-                            <i class="bi bi-plus-lg me-2"></i> Crear Comprobante de pago
+                    <div class="col-md-4 col-lg-4 d-flex justify-content-md-end align-items-center gap-2">
+                        <button type="button"
+                            class="btn btn-outline-success d-inline-flex align-items-center gap-2 rounded-3 shadow-sm text-nowrap px-3"
+                            onclick="exportarComprobantesCSV()">
+                            <i class="bi bi-file-earmark-excel"></i>
+                            <span>Exportar CSV</span>
+                        </button>
+
+                        <button type="button"
+                            class="btn btn-dark d-inline-flex align-items-center gap-2 rounded-3 shadow-sm text-nowrap px-3"
+                            onclick="nuevaCotizacion()">
+                            <i class="bi bi-plus-lg"></i>
+                            <span>Crear Comprobante</span>
                         </button>
                     </div>
                 </div>
@@ -120,13 +130,7 @@ error_reporting(E_ALL);
             </div>
 
             <div class="glass-card p-4 ">
-                <div class="d-flex justify-content-end align-items-center mb-3">
-                    <button type="button"
-                        class="btn btn-success rounded-pill px-3 py-2 d-inline-flex align-items-center gap-2 fw-semibold shadow-sm"
-                        onclick="exportarComprobantesCSV()">
-                        <i class="bi bi-file-earmark-excel-fill fs-5"></i> Exportar Comprobantes (CSV)
-                    </button>
-                </div>
+
 
                 <div class="table-responsive">
                     <table class="table align-middle w-100 mb-0">

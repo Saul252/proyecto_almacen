@@ -150,212 +150,219 @@
     <?php renderizarLayout($paginaActual); ?>
 
     <main class="main-content">
-        <div class="container-fluid">
+        <div class="velo-tema">
+            <div class="container-fluid">
 
-            <div class="d-flex justify-content-between align-items-end mb-4">
-                <div>
-                    <h1 class="fw-bold m-0" style="letter-spacing: -1px;">Monitor de Caja</h1>
-                    <p class="text-secondary m-0">Detalle de ingresos y movimientos operativos.</p>
-                </div>
-            </div>
-            <script>
-                console.log("pagos", <?= json_encode($pagos) ?>);
-            </script>
-
-            <div class="glass-card p-4 mb-4">
-                <form id="formFiltros" class="row g-3 align-items-end">
-                    <div class="col-md-3">
-                        <label class="small fw-bold  text-uppercase text-xs">Periodo</label>
-                        <select id="periodo" class="form-select ">
-                            <option value="hoy" selected>Hoy</option>
-                            <option value="ayer">Ayer</option>
-                            <option value="semana">Última Semana</option>
-                            <option value="mes">Este Mes</option>
-                            <option value="personalizado">Personalizado</option>
-                        </select>
-                    </div>
-
-                    <div id="div-fechas" class="col-md-4 d-none">
-                        <div class="row g-2">
-                            <div class="col-6">
-                                <label class="small fw-bold ">INICIO</label>
-                                <input type="date" id="f_inicio" class="form-control " value="<?= date('Y-m-d') ?>">
-                            </div>
-                            <div class="col-6">
-                                <label class="small fw-bold ">FIN</label>
-                                <input type="date" id="f_fin" class="form-control " value="<?= date('Y-m-d') ?>">
-                            </div>
-                        </div>
-                    </div>
-
-                    <div class="col-md-3">
-                        <label class="small fw-bold text-uppercase">Almacén / Sucursal</label>
-                        <select id="almacen_id" class="form-select " <?= ($almacen_sesion != 0) ? 'disabled' : '' ?>>
-                            <?php if ($almacen_sesion == 0): ?>
-                                <option value="0">🌐 Todas las Sucursales</option>
-                            <?php endif; ?>
-
-                            <?php if (isset($listaAlmacenes))
-                                foreach ($listaAlmacenes as $alm): ?>
-                                    <option value="<?= $alm['id'] ?>" <?= ($almacen_sesion == $alm['id']) ? 'selected' : '' ?>>
-                                        📍 <?= $alm['nombre'] ?>
-                                    </option>
-                                <?php endforeach; ?>
-                        </select>
-                    </div>
-                    <div class="col-md-2">
-                        <label class="small fw-bold text-uppercase text-xs">Método de Pago</label>
-                        <select id="metodo_pago_filtro" class="form-select ">
-                            <option value="todos">💳 Todos</option>
-                            <option value="EFECTIVO">💵 Efectivo</option>
-                            <option value="TARJETA">💳 Tarjeta</option>
-                            <option value="TRANSFERENCIA">🏦 Transferencia</option>
-                            <option value="Saldo a Favor"> Saldo a Favor</option>
-                            <option value="Null">Deuda</option>
-                        </select>
-                    </div>
-                    <div class="col-md-2">
-                        <button type="button" onclick="AppCaja.update()"
-                            class="btn btn-primary w-100 fw-bold rounded-3 py-2" style="background: var(--apple-blue);">
-                            Actualizar
-                        </button>
-                    </div>
-                </form>
-            </div>
-
-
-            <div class="row mb-4 g-3">
-                <!-- CONTENEDOR DEL SALDO INICIAL: empieza visible, JS lo controla -->
-                <div id="contenedor-saldo-inicial" class="mb-4 animate__animated animate__fadeIn">
-                </div>
-
-                <div class="row g-4">
-                    <div class="col-12">
-                        <div class="card  shadow-sm bg-dark text-white p-4" style="border-radius: 15px;">
-                            <div class="row align-items-center">
-                                <div class="col-md-4 text-center border-end border-secondary">
-                                    <small class="text-uppercase opacity-75 fw-bold">Venta Bruta Total</small>
-                                    <h2 class="display-6 fw-bold mb-0" id="res-venta-bruta">$0.00</h2>
-                                </div>
-                                <div class="col-md-4 text-center border-end border-secondary">
-                                    <small class="text-uppercase opacity-75 fw-bold text-danger">Pendiente de
-                                        Cobro</small>
-                                    <h2 class="display-6 fw-bold mb-0 text-danger" id="res-deuda">$0.00</h2>
-                                </div>
-                                <div class="col-md-4 text-center">
-                                    <small class="text-uppercase opacity-75 fw-bold text-warning">Saldo Favor
-                                        Usado</small>
-                                    <h2 class="display-6 fw-bold mb-0 text-warning" id="res-saldo-favor">$0.00</h2>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-
-                    <div class="col-md-6">
-                        <div class="card  shadow-sm h-100" style="border-radius: 15px;">
-                            <div class="card-body p-4">
-                                <h6 class="fw-bold mb-4"><i class="fas fa-money-bill-wave me-2"></i>FLUJO DE DINERO
-                                    (HOY)</h6>
-                                <div class="d-flex justify-content-between align-items-center mb-3">
-                                    <span class="text-secondary">Efectivo en Caja</span>
-                                    <h4 class="fw-bold mb-0 text-success" id="res-total-efectivo">$0.00</h4>
-                                </div>
-                                <div class="d-flex justify-content-between align-items-center mb-3">
-                                    <span class="text-secondary">Terminal Tarjeta</span>
-                                    <h4 class="fw-bold mb-0 text-primary" id="res-total-tarjeta">$0.00</h4>
-                                </div>
-                                <div class="d-flex justify-content-between align-items-center">
-                                    <span class="text-secondary">Transferencias Bancarias</span>
-                                    <h4 class="fw-bold mb-0 text-info" id="res-total-trans">$0.00</h4>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-
-                    <div class="col-md-6">
-                        <div class="card  shadow-sm h-100 " style="border-radius: 15px;">
-                            <div class="card-body p-4">
-                                <h6 class="fw-bold mb-4 text-body-secondary"><i class="fas fa-vault me-2"></i>CAJA FINAL
-                                    (+ INICIAL)</h6>
-                                <div
-                                    class="p-3  rounded-3 shadow-sm mb-2 d-flex justify-content-between align-items-center">
-                                    <small class="fw-bold text-body-secondary">EFECTIVO TOTAL</small>
-                                    <span class="h5 fw-bold mb-0" id="res-total-efectivoMasSaldo">$0.00</span>
-                                </div>
-                                <div
-                                    class="p-3  rounded-3 shadow-sm mb-2 d-flex justify-content-between align-items-center">
-                                    <small class="fw-bold text-body-secondary">TARJETA TOTAL</small>
-                                    <span class="h5 fw-bold mb-0" id="res-total-tarjetaMasSaldo">$0.00</span>
-                                </div>
-                                <div class="p-3  rounded-3 shadow-sm d-flex justify-content-between align-items-center">
-                                    <small class="fw-bold text-body-secondary">TRANSF. TOTAL</small>
-                                    <span class="h5 fw-bold mb-0" id="res-total-transMasSaldo">$0.00</span>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-
-                    <div class="col-12 mt-2">
-                        <div class="card  shadow-sm" style="border-radius: 15px;">
-                            <div class="card-body p-0">
-                                <table class="table table-hover mb-0 text-center">
-                                    <thead class="">
-                                        <tr>
-                                            <th class="py-3  text-body-secondary small">CONCEPTO</th>
-                                            <th class="py-3  text-body-secondary small">EFECTIVO</th>
-                                            <th class="py-3  text-body-secondary small">TARJETA</th>
-                                            <th class="py-3  text-body-secondary small">TRANSFERENCIA</th>
-                                        </tr>
-                                    </thead>
-                                    <tbody>
-                                        <tr>
-                                            <td class="py-3 text-start ps-4 fw-bold text-secondary">Ventas de Hoy</td>
-                                            <td class="py-3" id="res-v-efectivo">$0.00</td>
-                                            <td class="py-3" id="res-v-tarjeta">$0.00</td>
-                                            <td class="py-3" id="res-v-trans">$0.00</td>
-                                        </tr>
-                                        <tr>
-                                            <td class="py-3 text-start ps-4 fw-bold text-secondary">Abonos Recibidos
-                                            </td>
-                                            <td class="py-3" id="res-a-efectivo">$0.00</td>
-                                            <td class="py-3" id="res-a-tarjeta">$0.00</td>
-                                            <td class="py-3" id="res-a-trans">$0.00</td>
-                                        </tr>
-                                    </tbody>
-                                </table>
-                            </div>
-                        </div>
+                <div class="d-flex justify-content-between align-items-end mb-4">
+                    <div>
+                        <h1 class="fw-bold m-0" style="letter-spacing: -1px;">Monitor de Caja</h1>
+                        <p class="text-secondary m-0">Detalle de ingresos y movimientos operativos.</p>
                     </div>
                 </div>
+                <script>
+                    console.log("pagos", <?= json_encode($pagos) ?>);
+                </script>
 
-                <div id="contenedor-egresos-gastos" style="display:none;"></div>
+                <div class="glass-card p-4 mb-4">
+                    <form id="formFiltros" class="row g-3 align-items-end">
+                        <div class="col-md-3">
+                            <label class="small fw-bold  text-uppercase text-xs">Periodo</label>
+                            <select id="periodo" class="form-select ">
+                                <option value="hoy" selected>Hoy</option>
+                                <option value="ayer">Ayer</option>
+                                <option value="semana">Última Semana</option>
+                                <option value="mes">Este Mes</option>
+                                <option value="personalizado">Personalizado</option>
+                            </select>
+                        </div>
 
-                <div id="contenedor-egresosCompras" style="display:none;"></div>
+                        <div id="div-fechas" class="col-md-4 d-none">
+                            <div class="row g-2">
+                                <div class="col-6">
+                                    <label class="small fw-bold ">INICIO</label>
+                                    <input type="date" id="f_inicio" class="form-control " value="<?= date('Y-m-d') ?>">
+                                </div>
+                                <div class="col-6">
+                                    <label class="small fw-bold ">FIN</label>
+                                    <input type="date" id="f_fin" class="form-control " value="<?= date('Y-m-d') ?>">
+                                </div>
+                            </div>
+                        </div>
 
+                        <div class="col-md-3">
+                            <label class="small fw-bold text-uppercase">Almacén / Sucursal</label>
+                            <select id="almacen_id" class="form-select " <?= ($almacen_sesion != 0) ? 'disabled' : '' ?>>
+                                <?php if ($almacen_sesion == 0): ?>
+                                    <option value="0">🌐 Todas las Sucursales</option>
+                                <?php endif; ?>
 
-            </div>
-            <div id="corte"></div>
-
-            <div class="glass-card position-relative overflow-hidden mt-4">
-                <div id="tabla-loader" class="loading-overlay">
-                    <div class="spinner-border text-primary"></div>
+                                <?php if (isset($listaAlmacenes))
+                                    foreach ($listaAlmacenes as $alm): ?>
+                                        <option value="<?= $alm['id'] ?>" <?= ($almacen_sesion == $alm['id']) ? 'selected' : '' ?>>
+                                            📍
+                                            <?= $alm['nombre'] ?>
+                                        </option>
+                                    <?php endforeach; ?>
+                            </select>
+                        </div>
+                        <div class="col-md-2">
+                            <label class="small fw-bold text-uppercase text-xs">Método de Pago</label>
+                            <select id="metodo_pago_filtro" class="form-select ">
+                                <option value="todos">💳 Todos</option>
+                                <option value="EFECTIVO">💵 Efectivo</option>
+                                <option value="TARJETA">💳 Tarjeta</option>
+                                <option value="TRANSFERENCIA">🏦 Transferencia</option>
+                                <option value="Saldo a Favor"> Saldo a Favor</option>
+                                <option value="Null">Deuda</option>
+                            </select>
+                        </div>
+                        <div class="col-md-2">
+                            <button type="button" onclick="AppCaja.update()"
+                                class="btn btn-primary w-100 fw-bold rounded-3 py-2"
+                                style="background: var(--apple-blue);">
+                                Actualizar
+                            </button>
+                        </div>
+                    </form>
                 </div>
 
-                <div class="table-responsive">
-                    <table id="tablaDetalles" class="table table-hover align-middle mb-0">
-                        <thead>
-                            <tr>
-                                <th class="ps-4">FOLIO / ORIGEN</th>
-                                <th>CLIENTE / PERSONAL</th>
-                                <th>DETALLE VENTA</th>
-                                <th>MÉTODO / RECIBIÓ</th>
-                                <th class="text-end">INGRESO REAL</th>
-                                <th class="text-end">SALDO FAVOR</th>
-                                <th class="text-end pe-4">DEUDA VIVA</th>
-                            </tr>
-                        </thead>
-                        <tbody></tbody>
-                    </table>
+
+                <div class="row mb-4 g-3">
+                    <!-- CONTENEDOR DEL SALDO INICIAL: empieza visible, JS lo controla -->
+                    <div id="contenedor-saldo-inicial" class="mb-4 animate__animated animate__fadeIn">
+                    </div>
+
+                    <div class="row g-4">
+                        <div class="col-12">
+                            <div class="card  shadow-sm bg-dark text-white p-4" style="border-radius: 15px;">
+                                <div class="row align-items-center">
+                                    <div class="col-md-4 text-center border-end border-secondary">
+                                        <small class="text-uppercase opacity-75 fw-bold">Venta Bruta Total</small>
+                                        <h2 class="display-6 fw-bold mb-0" id="res-venta-bruta">$0.00</h2>
+                                    </div>
+                                    <div class="col-md-4 text-center border-end border-secondary">
+                                        <small class="text-uppercase opacity-75 fw-bold text-danger">Pendiente de
+                                            Cobro</small>
+                                        <h2 class="display-6 fw-bold mb-0 text-danger" id="res-deuda">$0.00</h2>
+                                    </div>
+                                    <div class="col-md-4 text-center">
+                                        <small class="text-uppercase opacity-75 fw-bold text-warning">Saldo Favor
+                                            Usado</small>
+                                        <h2 class="display-6 fw-bold mb-0 text-warning" id="res-saldo-favor">$0.00</h2>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="col-md-6">
+                            <div class="card  shadow-sm h-100" style="border-radius: 15px;">
+                                <div class="card-body p-4">
+                                    <h6 class="fw-bold mb-4"><i class="fas fa-money-bill-wave me-2"></i>FLUJO DE DINERO
+                                        (HOY)</h6>
+                                    <div class="d-flex justify-content-between align-items-center mb-3">
+                                        <span class="text-secondary">Efectivo en Caja</span>
+                                        <h4 class="fw-bold mb-0 text-success" id="res-total-efectivo">$0.00</h4>
+                                    </div>
+                                    <div class="d-flex justify-content-between align-items-center mb-3">
+                                        <span class="text-secondary">Terminal Tarjeta</span>
+                                        <h4 class="fw-bold mb-0 text-primary" id="res-total-tarjeta">$0.00</h4>
+                                    </div>
+                                    <div class="d-flex justify-content-between align-items-center">
+                                        <span class="text-secondary">Transferencias Bancarias</span>
+                                        <h4 class="fw-bold mb-0 text-info" id="res-total-trans">$0.00</h4>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="col-md-6">
+                            <div class="card  shadow-sm h-100 " style="border-radius: 15px;">
+                                <div class="card-body p-4">
+                                    <h6 class="fw-bold mb-4 text-body-secondary"><i class="fas fa-vault me-2"></i>CAJA
+                                        FINAL
+                                        (+ INICIAL)</h6>
+                                    <div
+                                        class="p-3  rounded-3 shadow-sm mb-2 d-flex justify-content-between align-items-center">
+                                        <small class="fw-bold text-body-secondary">EFECTIVO TOTAL</small>
+                                        <span class="h5 fw-bold mb-0" id="res-total-efectivoMasSaldo">$0.00</span>
+                                    </div>
+                                    <div
+                                        class="p-3  rounded-3 shadow-sm mb-2 d-flex justify-content-between align-items-center">
+                                        <small class="fw-bold text-body-secondary">TARJETA TOTAL</small>
+                                        <span class="h5 fw-bold mb-0" id="res-total-tarjetaMasSaldo">$0.00</span>
+                                    </div>
+                                    <div
+                                        class="p-3  rounded-3 shadow-sm d-flex justify-content-between align-items-center">
+                                        <small class="fw-bold text-body-secondary">TRANSF. TOTAL</small>
+                                        <span class="h5 fw-bold mb-0" id="res-total-transMasSaldo">$0.00</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="col-12 mt-2">
+                            <div class="card  shadow-sm" style="border-radius: 15px;">
+                                <div class="card-body p-0">
+                                    <table class="table table-hover mb-0 text-center">
+                                        <thead class="">
+                                            <tr>
+                                                <th class="py-3  text-body-secondary small">CONCEPTO</th>
+                                                <th class="py-3  text-body-secondary small">EFECTIVO</th>
+                                                <th class="py-3  text-body-secondary small">TARJETA</th>
+                                                <th class="py-3  text-body-secondary small">TRANSFERENCIA</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            <tr>
+                                                <td class="py-3 text-start ps-4 fw-bold text-secondary">Ventas de Hoy
+                                                </td>
+                                                <td class="py-3" id="res-v-efectivo">$0.00</td>
+                                                <td class="py-3" id="res-v-tarjeta">$0.00</td>
+                                                <td class="py-3" id="res-v-trans">$0.00</td>
+                                            </tr>
+                                            <tr>
+                                                <td class="py-3 text-start ps-4 fw-bold text-secondary">Abonos Recibidos
+                                                </td>
+                                                <td class="py-3" id="res-a-efectivo">$0.00</td>
+                                                <td class="py-3" id="res-a-tarjeta">$0.00</td>
+                                                <td class="py-3" id="res-a-trans">$0.00</td>
+                                            </tr>
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div id="contenedor-egresos-gastos" style="display:none;"></div>
+
+                    <div id="contenedor-egresosCompras" style="display:none;"></div>
+
+
+                </div>
+                <div id="corte"></div>
+
+                <div class="glass-card position-relative overflow-hidden mt-4">
+                    <div id="tabla-loader" class="loading-overlay">
+                        <div class="spinner-border text-primary"></div>
+                    </div>
+
+                    <div class="table-responsive">
+                        <table id="tablaDetalles" class="table table-hover align-middle mb-0">
+                            <thead>
+                                <tr>
+                                    <th class="ps-4">FOLIO / ORIGEN</th>
+                                    <th>CLIENTE / PERSONAL</th>
+                                    <th>DETALLE VENTA</th>
+                                    <th>MÉTODO / RECIBIÓ</th>
+                                    <th class="text-end">INGRESO REAL</th>
+                                    <th class="text-end">SALDO FAVOR</th>
+                                    <th class="text-end pe-4">DEUDA VIVA</th>
+                                </tr>
+                            </thead>
+                            <tbody></tbody>
+                        </table>
+                    </div>
                 </div>
             </div>
         </div>

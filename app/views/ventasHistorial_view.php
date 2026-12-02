@@ -34,140 +34,158 @@
         <div class="page-loader-text">Cargando historial de ventas…</div>
     </div>
     <div class="main-content">
+        <div class="velo-tema p-2">
+            <div class="container-fluid">
+                <div
+                    class="d-flex flex-column flex-md-row justify-content-between align-items-start align-items-md-center gap-3 mb-4">
+                    <!-- Título + Loader en la misma línea -->
+                    <div class="d-flex align-items-center gap-2">
+                        <h3 class="fw-bold card-title-text m-0">Historial de Ventas</h3>
+                        <div id="loader" class="spinner-border spinner-border-sm text-secondary d-none" role="status">
+                        </div>
+                    </div>
 
-        <div class="container-fluid">
-            <div class="d-flex justify-content-between align-items-center mb-4">
-                <h3 class="fw-bold card-title-text m-0">Historial de Ventas</h3>
-                <div id="loader" class="spinner-border spinner-border-sm text-secondary d-none"></div>
-            </div>
-            <div class="d-flex justify-content-end align-items-center gap-2 w-100">
-                <!-- DROPDOWN MIS REPARTOS -->
-                <div class="dropdown">
-                    <button class="btn btn-add dropdown-toggle" type="button" data-bs-toggle="dropdown"
-                        aria-expanded="false" style="border-radius: 10px; background: #123e77; color: #ffffff;">
-                        <i class="bi bi-gear me-2"></i> Mis repartos
-                    </button>
+                    <!-- Contenedor de acciones en una sola fila -->
+                    <div class="d-flex flex-wrap align-items-center gap-2 p-2">
+                        <!-- DROPDOWN MIS REPARTOS -->
 
-                    <ul class="dropdown-menu dropdown-menu-end shadow rounded-3">
-                        <li>
-                            <a class="dropdown-item d-flex align-items-center gap-2"
-                                href="/myvet/app/controllers/misRepartosController.php">
-                                <i class="bi bi-list-ul text-primary"></i>
-                                Gestionar mis repartos
-                            </a>
-                        </li>
-                    </ul>
+
+                        <!-- BOTÓN EXPORTAR CSV -->
+                        <button type="button" class="btn btn-outline-success " onclick="exportarVentasCSV()">
+                            <i class="bi bi-file-earmark-excel"></i>
+                            <span>Exportar CSV</span>
+                        </button>
+                    </div>
                 </div>
-
-                <!-- BOTÓN EXPORTAR EXCEL -->
-                <button type="button"
-                    class="btn btn-success rounded-pill px-3 py-2 d-inline-flex align-items-center gap-2 fw-semibold shadow-sm"
-                    onclick="exportarVentasCSV()">
-                    <i class="bi bi-file-earmark-excel-fill fs-5"></i> Exportar a Excel (CSV)
-                </button>
-            </div>
-            <div class="card filter-card mb-4">
-                <div class="card-body">
-                    <div class="row g-3 align-items-end">
-                        <div class="col-md-3">
-                            <label class="form-label small fw-bold">Buscador</label>
-                            <input type="text" id="f_search" class="form-control form-control-sm"
-                                placeholder="Folio o Cliente..." onkeyup="getVentas()">
-                        </div>
-                        <div class="col-md-2">
-                            <label class="form-label small fw-bold">Estatus Entrega</label>
-                            <select id="f_status" class="form-select form-select-sm" onchange="getVentas()">
-                                <option value="">Todos</option>
-                                <option value="pendiente">Pendiente</option>
-                                <option value="parcial">Parcial</option>
-                                <option value="entregado">Entregado</option>
-                            </select>
-                        </div>
-                        <div class="col-md-2">
-                            <label for="select-usuarios"
-                                class="form-label fw-bold small text-body-secondary text-uppercase">Vendedor</label>
-                            <select class="form-select rounded-pill" id="select-usuarios" name="usuario_id"
-                                onchange="getVentas()">
-                                <option value=""> Seleccione vendedor</option>
-                            </select>
-                        </div>
-                        <div class="col-md-2">
-                            <label class="form-label small fw-bold">Estatus Pago</label>
-                            <select id="f_pago" class="form-select form-select-sm" onchange="getVentas()">
-                                <option value="">Todos</option>
-                                <option value="deuda">Con Deuda</option>
-                                <option value="pagado">Pagados</option>
-                            </select>
-                        </div>
-                        <div class="col-md-2">
-                            <label class="form-label small fw-bold">Periodo</label>
-                            <select id="f_rango" class="form-select form-select-sm" onchange="togglePerso()">
-                                <option value="semana">Semana</option>
-                                <option value="hoy">Hoy</option>
-                                <option value="ayer">Ayer</option>
-                                <option value="semana">Semana</option>
-                                <option value="mes">Mes</option>
-                                <option value="todos">Historial Completo</option>
-                                <option value="personalizado">Rango...</option>
-                            </select>
-                        </div>
-                        <div class="col-md-3 d-none" id="div_p">
-                            <label class="form-label small fw-bold">Fechas</label>
-                            <div class="input-group input-group-sm">
-                                <input type="date" id="f_ini" class="form-control" value="<?= date('Y-m-d') ?>"
-                                    onchange="getVentas()">
-                                <input type="date" id="f_fin" class="form-control" value="<?= date('Y-m-d') ?>"
-                                    onchange="getVentas()">
+                <div class="card filter-card mb-4">
+                    <div class="velo-tema p-2">
+                        <div class="row g-2 g-md-3 align-items-end">
+                            <!-- Buscador -->
+                            <div class="col-12 col-sm-6 col-md-4 col-xl-2">
+                                <label for="f_search"
+                                    class="form-label small fw-semibold text-body-secondary mb-1">Buscador</label>
+                                <input type="text" id="f_search"
+                                    class="form-control form-control-sm rounded-3 shadow-sm"
+                                    placeholder="Folio o cliente..." onkeyup="getVentas()">
                             </div>
-                        </div>
-                        <div class="col-md-2">
-                            <label class="form-label small fw-bold">Ubicación</label>
-                            <select id="f_almacen" class="form-select form-select-sm" onchange="getVentas()">
-                                <?php if ($esadmin): ?>
-                                    <option value="0">Todos</option><?php endif; ?>
-                                <?php foreach ($almacenes as $a): ?>
-                                    <option value="<?= $a['id'] ?>" <?= ($a['id'] == $_SESSION['almacen_id']) ? 'selected' : '' ?>>
-                                        <?= $a['nombre'] ?>
-                                    </option>
-                                <?php endforeach; ?>
-                            </select>
-                        </div>
-                        <div class="col-md-2">
-                            <label class="form-label small fw-bold">Estatus Factura</label>
-                            <select id="estado_factura" class="form-select form-select-sm" onchange="getVentas()">
-                                <option value="">Todos</option>
-                                <option value="1">Facturada</option>
-                                <option value="0">No factuarada</option>
 
-                            </select>
+                            <!-- Estatus Entrega -->
+                            <div class="col-6 col-sm-6 col-md-4 col-xl-1">
+                                <label for="f_status"
+                                    class="form-label small fw-semibold text-body-secondary mb-1 text-truncate d-block">Entrega</label>
+                                <select id="f_status" class="form-select form-select-sm rounded-3 shadow-sm"
+                                    onchange="getVentas()">
+                                    <option value="">Todos</option>
+                                    <option value="pendiente">Pendiente</option>
+                                    <option value="parcial">Parcial</option>
+                                    <option value="entregado">Entregado</option>
+                                </select>
+                            </div>
+
+                            <!-- Vendedor -->
+                            <div class="col-6 col-sm-6 col-md-4 col-xl-2">
+                                <label for="select-usuarios"
+                                    class="form-label small fw-semibold text-body-secondary mb-1">Vendedor</label>
+                                <select class="form-select form-select-sm rounded-3 shadow-sm" id="select-usuarios"
+                                    name="usuario_id" onchange="getVentas()">
+                                    <option value="">Todos los vendedores</option>
+                                </select>
+                            </div>
+
+                            <!-- Estatus Pago -->
+                            <div class="col-6 col-sm-4 col-md-3 col-xl-1">
+                                <label for="f_pago"
+                                    class="form-label small fw-semibold text-body-secondary mb-1 text-truncate d-block">Pago</label>
+                                <select id="f_pago" class="form-select form-select-sm rounded-3 shadow-sm"
+                                    onchange="getVentas()">
+                                    <option value="">Todos</option>
+                                    <option value="deuda">Con deuda</option>
+                                    <option value="pagado">Pagados</option>
+                                </select>
+                            </div>
+
+                            <!-- Periodo -->
+                            <div class="col-6 col-sm-4 col-md-3 col-xl-2">
+                                <label for="f_rango"
+                                    class="form-label small fw-semibold text-body-secondary mb-1">Periodo</label>
+                                <select id="f_rango" class="form-select form-select-sm rounded-3 shadow-sm"
+                                    onchange="togglePerso()">
+                                    <option value="semana" selected>Semana</option>
+                                    <option value="hoy">Hoy</option>
+                                    <option value="ayer">Ayer</option>
+                                    <option value="mes">Mes</option>
+                                    <option value="todos">Historial completo</option>
+                                    <option value="personalizado">Rango...</option>
+                                </select>
+                            </div>
+
+                            <!-- Ubicación -->
+                            <div class="col-6 col-sm-4 col-md-3 col-xl-2">
+                                <label for="f_almacen"
+                                    class="form-label small fw-semibold text-body-secondary mb-1">Ubicación</label>
+                                <select id="f_almacen" class="form-select form-select-sm rounded-3 shadow-sm"
+                                    onchange="getVentas()">
+                                    <?php if ($esadmin): ?>
+                                        <option value="0">Todos</option>
+                                    <?php endif; ?>
+                                    <?php foreach ($almacenes as $a): ?>
+                                        <option value="<?= $a['id'] ?>" <?= ($a['id'] == $_SESSION['almacen_id']) ? 'selected' : '' ?>>
+                                            <?= htmlspecialchars($a['nombre'], ENT_QUOTES, 'UTF-8') ?>
+                                        </option>
+                                    <?php endforeach; ?>
+                                </select>
+                            </div>
+
+                            <!-- Estatus Factura -->
+                            <div class="col-6 col-sm-6 col-md-3 col-xl-2">
+                                <label for="estado_factura"
+                                    class="form-label small fw-semibold text-body-secondary mb-1">Factura</label>
+                                <select id="estado_factura" class="form-select form-select-sm rounded-3 shadow-sm"
+                                    onchange="getVentas()">
+                                    <option value="">Todos</option>
+                                    <option value="1">Facturada</option>
+                                    <option value="0">No facturada</option>
+                                </select>
+                            </div>
+
+                            <!-- Rango de fechas personalizado (se muestra cuando aplica) -->
+                            <div class="col-12 col-md-6 col-xl-3 d-none" id="div_p">
+                                <label class="form-label small fw-semibold text-body-secondary mb-1">Fechas</label>
+                                <div class="input-group input-group-sm shadow-sm rounded-3">
+                                    <input type="date" id="f_ini" class="form-control" value="<?= date('Y-m-d') ?>"
+                                        onchange="getVentas()">
+                                    <input type="date" id="f_fin" class="form-control" value="<?= date('Y-m-d') ?>"
+                                        onchange="getVentas()">
+                                </div>
+                            </div>
                         </div>
                     </div>
                 </div>
-            </div>
 
-            <div class="scroll-table shadow-sm">
-                <div class="table-responsive" style="max-height: 60vh;">
-                    <table class="table table-hover  table-striped align-middle mb-0" id="tablaVentas">
-                        <thead>
-                            <tr>
+                <div class="scroll-table shadow-sm">
+                    <div class="table-responsive" style="max-height: 60vh;">
+                        <table class="table table-hover  table-striped align-middle mb-0" id="tablaVentas">
+                            <thead>
+                                <tr>
 
-                                <th class="ps-3">Fecha</th>
-                                <th>Folio</th>
-                                <th>Almacén</th>
-                                <th>Vendedor</th>
-                                <th>Cliente</th>
-                                <th>Total</th>
-                                <th>Saldo Cobro</th>
-                                <th>Facturada</th>
-                                <th class="text-center">Estado Entrega</th>
-                                <th class="text-end pe-3">Acciones</th>
-                            </tr>
-                        </thead>
-                        <tbody></tbody>
-                    </table>
+                                    <th class="ps-3">Fecha</th>
+                                    <th>Folio</th>
+                                    <th>Almacén</th>
+                                    <th>Vendedor</th>
+                                    <th>Cliente</th>
+                                    <th>Total</th>
+                                    <th>Saldo Cobro</th>
+                                    <th>Facturada</th>
+                                    <th class="text-center">Estado Entrega</th>
+                                    <th class="text-end pe-3">Acciones</th>
+                                </tr>
+                            </thead>
+                            <tbody></tbody>
+                        </table>
+                    </div>
                 </div>
-            </div>
 
+            </div>
         </div>
 
 

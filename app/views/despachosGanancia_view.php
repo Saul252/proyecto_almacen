@@ -311,131 +311,134 @@
         <div class="page-loader-text">Cargando historial de ventas…</div>
     </div>
     <div class="main-content">
-        <div class="container-fluid">
-            <div class="d-flex justify-content-between align-items-center mb-4">
-                <h3 class="fw-bold card-title-text m-0">Historial de entregas</h3>
-                <div id="loader" class="spinner-border spinner-border-sm text-secondary d-none"></div>
-            </div>
+        <div class="velo-tema p-2">
+            <div class="container-fluid">
+                <div class="d-flex justify-contentcenter align-items-center mb-4">
+                    <h3 class="fw-bold card-title-text m-0">Historial de entregas</h3>
+                    <div id="loader" class="spinner-border spinner-border-sm text-secondary d-none"></div>
+                </div>
 
-            <div class="card filter-card mb-4">
-                <div class="card-body p-4">
+                <div class="card filter-card mb-4">
+                    <div class="velo-tema p-4">
 
-                    <!-- Header del card -->
-                    <div class="d-flex align-items-center justify-content-between mb-4">
-                        <div class="d-flex align-items-center gap-2">
-                            <div class="d-flex align-items-center justify-content-center rounded-3 bg-primary-subtle text-primary"
-                                style="width: 38px; height: 38px;">
-                                <i class="bi bi-funnel-fill fs-5"></i>
+                        <!-- Header del card -->
+
+
+                        <!-- Filtros -->
+                        <div class="row g-2 align-items-end">
+                            <!-- Buscador (toma un poco más de espacio en escritorio) -->
+                            <div class="col-12 col-sm-6 col-md-4 col-lg-3">
+                                <label for="f_search"
+                                    class="form-label small fw-semibold text-body-secondary text-uppercase mb-1"
+                                    style="font-size: 0.7rem;">Buscador</label>
+                                <div class="input-group input-group-sm shadow-sm rounded-3">
+                                    <span class="input-group-text bg-body-tertiary border-end-0 rounded-start-3 px-2">
+                                        <i class="bi bi-search text-body-secondary" style="font-size: 0.75rem;"></i>
+                                    </span>
+                                    <input type="text" id="f_search" class="form-control border-start-0 rounded-end-3"
+                                        placeholder="Folio o cliente..." oninput="filtrarConDebounce()">
+                                </div>
                             </div>
-                            <div>
-                                <h6 class="mb-0 fw-bold">Filtros de búsqueda</h6>
-                                <small class="text-body-secondary">Refina los resultados de ventas</small>
+
+                            <!-- Vendedor (se reparte el ancho equitativamente) -->
+                            <div class="col-6 col-sm-6 col-md-4 col-lg">
+                                <label for="select-encargado"
+                                    class="form-label small fw-semibold text-body-secondary text-uppercase mb-1"
+                                    style="font-size: 0.7rem;">Vendedor</label>
+                                <select class="form-select form-select-sm rounded-3 shadow-sm" id="select-encargado"
+                                    name="usuario_id" onchange="getDespachos()">
+                                    <option value="">Todos...</option>
+                                </select>
+                            </div>
+
+                            <!-- Periodo (se reparte el ancho equitativamente) -->
+                            <div class="col-6 col-sm-4 col-md-4 col-lg">
+                                <label for="f_rango"
+                                    class="form-label small fw-semibold text-body-secondary text-uppercase mb-1"
+                                    style="font-size: 0.7rem;">Periodo</label>
+                                <select id="f_rango" class="form-select form-select-sm rounded-3 shadow-sm"
+                                    onchange="togglePerso()">
+                                    <option value="hoy">Hoy</option>
+                                    <option value="ayer">Ayer</option>
+                                    <option value="semana" selected>Semana</option>
+                                    <option value="mes">Mes</option>
+                                    <option value="todos">Historial</option>
+                                    <option value="personalizado">Rango...</option>
+                                </select>
+                            </div>
+
+                            <!-- Rango de Fechas (se encoge al tamaño exacto de los 2 inputs de fecha) -->
+                            <div class="col-12 col-md-6 col-lg-auto d-none" id="div_p">
+                                <label class="form-label small fw-semibold text-body-secondary text-uppercase mb-1"
+                                    style="font-size: 0.7rem;">Rango de Fechas</label>
+                                <div class="input-group input-group-sm shadow-sm rounded-3">
+                                    <input type="date" id="f_ini" class="form-control rounded-start-3"
+                                        value="<?= date('Y-m-d') ?>" onchange="getDespachos()">
+                                    <span class="input-group-text bg-body-tertiary border-start-0 border-end-0 px-2">
+                                        <i class="bi bi-arrow-right text-body-secondary"
+                                            style="font-size: 0.75rem;"></i>
+                                    </span>
+                                    <input type="date" id="f_fin" class="form-control rounded-end-3"
+                                        value="<?= date('Y-m-d') ?>" onchange="getDespachos()">
+                                </div>
+                            </div>
+
+                            <!-- Ubicación (se reparte el ancho equitativamente) -->
+                            <div class="col-6 col-sm-4 col-md-6 col-lg">
+                                <label for="f_almacen"
+                                    class="form-label small fw-semibold text-body-secondary text-uppercase mb-1"
+                                    style="font-size: 0.7rem;">Ubicación</label>
+                                <select id="f_almacen" class="form-select form-select-sm rounded-3 shadow-sm"
+                                    onchange="getDespachos()">
+                                    <?php if ($esadmin): ?>
+                                        <option value="0">Todos</option>
+                                    <?php endif; ?>
+                                    <?php foreach ($almacenes as $a): ?>
+                                        <option value="<?= $a['id'] ?>" <?= ($a['id'] == $_SESSION['almacen_id']) ? 'selected' : '' ?>>
+                                            <?= htmlspecialchars($a['nombre'], ENT_QUOTES, 'UTF-8') ?>
+                                        </option>
+                                    <?php endforeach; ?>
+                                </select>
+                            </div>
+
+                            <!-- Botón Limpiar (ocupa solo el ancho necesario sin desperdiciar columna) -->
+                            <div class="col-6 col-sm-4 col-md-6 col-lg-auto d-grid">
+                                <button type="button"
+                                    class="btn btn-sm btn-outline-secondary rounded-3 shadow-sm text-nowrap px-3"
+                                    onclick="limpiarFiltros()" title="Limpiar filtros">
+                                    <i class="bi bi-arrow-counterclockwise me-1"></i> Limpiar
+                                </button>
                             </div>
                         </div>
-                        <button type="button" class="btn btn-sm btn-outline-secondary rounded-pill px-3"
-                            onclick="limpiarFiltros()">
-                            <i class="bi bi-arrow-counterclockwise me-1"></i> Limpiar
-                        </button>
-                    </div>
-
-                    <!-- Filtros -->
-                    <div class="row g-2 align-items-end">
-
-                        <!-- Buscador -->
-                        <div class="col-xxl-2 col-xl-2 col-lg-3 col-md-4 col-sm-6" style="min-width: 150px;">
-                            <label class="form-label small fw-semibold text-body-secondary text-uppercase mb-1"
-                                style="font-size: 0.7rem;">Buscador</label>
-                            <div class="input-group input-group-sm">
-                                <span class="input-group-text bg-body-tertiary border-end-0 rounded-start-3 px-2">
-                                    <i class="bi bi-search text-body-secondary" style="font-size: 0.75rem;"></i>
-                                </span>
-                                <input type="text" id="f_search" class="form-control border-start-0 rounded-end-3"
-                                    placeholder="Folio..." oninput="filtrarConDebounce()">
-                            </div>
-                        </div>
-
-                        <div class="col-xxl col-xl col-lg col-md-3 col-sm-6" style="min-width: 130px;">
-                            <label for="select-encargado"
-                                class="form-label small fw-semibold text-body-secondary text-uppercase mb-1"
-                                style="font-size: 0.7rem;">Vendedor</label>
-                            <select class="form-select form-select-sm rounded-3" id="select-encargado" name="usuario_id"
-                                onchange="getDespachos()">
-                                <option value="">Todos...</option>
-                            </select>
-                        </div>
-
-                        <div class="col-xxl col-xl col-lg col-md-3 col-sm-6" style="min-width: 120px;">
-                            <label class="form-label small fw-semibold text-body-secondary text-uppercase mb-1"
-                                style="font-size: 0.7rem;">Periodo</label>
-                            <select id="f_rango" class="form-select form-select-sm rounded-3" onchange="togglePerso()">
-                                <option value="hoy">Hoy</option>
-                                <option value="ayer">Ayer</option>
-                                <option value="semana" selected>Semana</option>
-                                <option value="mes">Mes</option>
-                                <option value="todos">Historial</option>
-                                <option value="personalizado">Rango...</option>
-                            </select>
-                        </div>
-
-                        <div class="col-xxl-3 col-xl-4 col-lg-5 col-md-6 col-sm-12 d-none" id="div_p">
-                            <label class="form-label small fw-semibold text-body-secondary text-uppercase mb-1"
-                                style="font-size: 0.7rem;">Rango de Fechas</label>
-                            <div class="input-group input-group-sm">
-                                <input type="date" id="f_ini" class="form-control rounded-start-3"
-                                    value="<?= date('Y-m-d') ?>" onchange="getDespachos()">
-                                <span class="input-group-text bg-body-tertiary border-start-0 border-end-0 px-2">
-                                    <i class="bi bi-arrow-right text-body-secondary"></i>
-                                </span>
-                                <input type="date" id="f_fin" class="form-control rounded-end-3"
-                                    value="<?= date('Y-m-d') ?>" onchange="getDespachos()">
-                            </div>
-                        </div>
-
-                        <div class="col-xxl col-xl col-lg col-md-3 col-sm-6" style="min-width: 120px;">
-                            <label class="form-label small fw-semibold text-body-secondary text-uppercase mb-1"
-                                style="font-size: 0.7rem;">Ubicación</label>
-                            <select id="f_almacen" class="form-select form-select-sm rounded-3"
-                                onchange="getDespachos()">
-                                <?php if ($esadmin): ?>
-                                    <option value="0">Todos</option>
-                                <?php endif; ?>
-                                <?php foreach ($almacenes as $a): ?>
-                                    <option value="<?= $a['id'] ?>" <?= ($a['id'] == $_SESSION['almacen_id']) ? 'selected' : '' ?>>
-                                        <?= htmlspecialchars($a['nombre']) ?>
-                                    </option>
-                                <?php endforeach; ?>
-                            </select>
-                        </div>
-
                     </div>
                 </div>
-            </div>
 
-            <div class="scroll-table shadow-sm">
-                <div class="table-responsive" style="max-height: 60vh; overflow-y: auto;">
-                    <table class="table table-hover align-middle mb-0" id="tablaVentas">
-                        <thead class="sticky-top" style="top: 0; z-index: 10;">
-                            <tr>
-                                <th class="ps-3">Fecha</th>
-                                <th>Venta</th>
-                                <th>Reparto</th>
-                                <th>Cliente</th>
-                                <th>Almacén</th>
-                                <th>Encargado</th>
-                                <th>Vehículo</th>
-                                <th>Venta material</th>
-                                <th>Costo</th>
-                                <th>Ganancia</th>
-                                <th class="text-end pe-3">Acciones</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            <!-- Filas generadas por getDespachos() -->
-                        </tbody>
-                    </table>
+                <div class="scroll-table shadow-sm">
+                    <div class="table-responsive" style="max-height: 60vh; overflow-y: auto;">
+                        <table class="table table-hover align-middle mb-0" id="tablaVentas">
+                            <thead class="sticky-top" style="top: 0; z-index: 10;">
+                                <tr>
+                                    <th class="ps-3">Fecha</th>
+                                    <th>Venta</th>
+                                    <th>Reparto</th>
+                                    <th>Cliente</th>
+                                    <th>Almacén</th>
+                                    <th>Encargado</th>
+                                    <th>Vehículo</th>
+                                    <th>Venta material</th>
+                                    <th>Costo</th>
+                                    <th>Ganancia</th>
+                                    <th class="text-end pe-3">Acciones</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <!-- Filas generadas por getDespachos() -->
+                            </tbody>
+                        </table>
+                    </div>
                 </div>
-            </div>
 
+            </div>
         </div>
     </div>
 
@@ -671,7 +674,7 @@
 
                     const filas = data.map(v => {
                         const entregaId = v.entrega_id ?? v.id;
-                        const ventaId = v.venta_id ?? v.id;
+                        const ventaId = v.venta_id_id ?? v.id;
                         const activa = !v.estado_general || v.estado_general === 'activa';
 
                         const costo = parseFloat(v.costo_mercancia_vendida) || 0;

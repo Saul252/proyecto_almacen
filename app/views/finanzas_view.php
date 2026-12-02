@@ -90,132 +90,153 @@
     } ?>
 
     <main class="main-content">
-        <!-- Encabezado -->
-        <div class="d-flex justify-content-between align-items-center mb-4" data-aos="fade-down">
-            <div>
-                <h2 class="fw-bold m-0 text-dark">Panel de Inteligencia</h2>
-                <p class="text-body-secondary small m-0">Análisis financiero y logístico detallado</p>
-            </div>
-            <div class="d-flex gap-2">
-                <span class="badge bg-white text-primary border shadow-sm p-2 rounded-pill">
-                    <i class="bi bi-truck me-1"></i> <span
-                        id="badgeTraspasos"><?= intval($pendientes['traspasos'] ?? 0) ?></span> Traspasos
-                </span>
-                <span class="badge bg-white text-info border shadow-sm p-2 rounded-pill">
-                    <i class="bi bi-box-seam me-1"></i> <span
-                        id="badgeCompras"><?= intval($pendientes['compras'] ?? 0) ?></span> Compras
-                </span>
-            </div>
-        </div>
+        <div class="velo-tema">
 
-        <!-- Filtros Dinámicos -->
-        <div class="card filter-card p-3 mb-4 shadow-sm" data-aos="fade-up">
-            <div class="row g-3 align-items-end">
-                <div class="col-md-4">
-                    <label for="fecha_inicio" class="form-label small fw-bold text-secondary">Fecha Inicio</label>
-                    <input type="date" id="fecha_inicio" value="<?= $fecha_inicio ?>"
-                        class="form-control form-control-sm rounded-3">
+            <!-- Encabezado -->
+            <div class="d-flex justify-content-between align-items-center mb-4" data-aos="fade-down">
+                <div>
+                    <h2 class="fw-bold m-0 ">Panel de Inteligencia</h2>
+                    <p class="text-body-secondary small m-0">Análisis financiero y logístico detallado</p>
                 </div>
-                <div class="col-md-4">
-                    <label for="fecha_fin" class="form-label small fw-bold text-secondary">Fecha Fin</label>
-                    <input type="date" id="fecha_fin" value="<?= $fecha_fin ?>"
-                        class="form-control form-control-sm rounded-3">
-                </div>
-                <div class="col-md-4">
-                    <label for="almacen_id" class="form-label small fw-bold text-secondary">Almacén</label>
-                    <select id="almacen_id" class="form-select form-select-sm rounded-3">
-                        <?php if ($_SESSION['almacen_id'] == 0): ?>
-                            <option value="">Seleccionar ubicación...</option>
-                        <?php endif; ?>
-                        <?php if (isset($listaAlmacenes) && (is_array($listaAlmacenes) || is_object($listaAlmacenes))): ?>
-                            <?php foreach ($listaAlmacenes as $almacen): ?>
-                                <option value="<?= $almacen['id'] ?>"><?= htmlspecialchars($almacen['nombre']) ?></option>
-                            <?php endforeach; ?>
-                        <?php endif; ?>
-                    </select>
-                </div>
-            </div>
-        </div>
-
-        <!-- Tarjetas KPI -->
-        <div class="row g-3 mb-4">
-            <div class="col-md-3" data-aos="zoom-in" data-aos-delay="100">
-                <div class="card kpi-card bg-primary p-4 shadow-sm">
-                    <small class="opacity-75 uppercase fw-bold">Ventas del Mes</small>
-                    <h2 class="fw-bold mb-0" id="kpiVentas">$<?= number_format($totalVentas, 2) ?></h2>
-                    <i class="bi bi-graph-up kpi-icon"></i>
-                </div>
-            </div>
-            <div class="col-md-3" data-aos="zoom-in" data-aos-delay="200">
-                <div class="card kpi-card bg-danger p-4 shadow-sm">
-                    <small class="opacity-75 uppercase fw-bold">Egresos del Mes</small>
-                    <h2 class="fw-bold mb-0" id="kpiEgresos">$<?= number_format($totalEgresos, 2) ?></h2>
-                    <i class="bi bi-cart-dash kpi-icon"></i>
-                </div>
-            </div>
-            <div class="col-md-3" data-aos="zoom-in" data-aos-delay="300">
-                <div class="card kpi-card p-4 shadow-sm <?= $utilidad >= 0 ? 'bg-success' : 'bg-warning' ?>"
-                    id="cardUtilidad">
-                    <small class="opacity-75 uppercase fw-bold">Utilidad Bruta</small>
-                    <h2 class="fw-bold mb-0" id="kpiUtilidad">$<?= number_format($utilidad, 2) ?></h2>
-                    <i class="bi bi-coin kpi-icon"></i>
-                </div>
-            </div>
-            <div class="col-md-3" data-aos="zoom-in" data-aos-delay="400">
-                <div class="card kpi-card bg-dark p-4 shadow-sm">
-                    <small class="opacity-75 uppercase fw-bold">Equipo Activo</small>
-                    <h2 class="fw-bold mb-0" id="kpiUsuarios"><?= $totalUsuarios ?></h2>
-                    <i class="bi bi-people kpi-icon"></i>
-                </div>
-            </div>
-        </div>
-
-        <!-- Gráficos y Listas -->
-        <div class="row g-4">
-            <div class="col-lg-8" data-aos="fade-right">
-                <div class="card card-glass p-4 h-100">
-                    <h6 class="fw-bold mb-4">Balance Semanal de Movimientos</h6>
-                    <canvas id="chartBalance" style="max-height: 350px;"></canvas>
+                <div class="d-flex gap-2">
+                    <span class="badge bg-white text-primary border shadow-sm p-2 rounded-pill">
+                        <i class="bi bi-truck me-1"></i> <span id="badgeTraspasos">
+                            <?= intval($pendientes['traspasos'] ?? 0) ?>
+                        </span> Traspasos
+                    </span>
+                    <span class="badge bg-white text-info border shadow-sm p-2 rounded-pill">
+                        <i class="bi bi-box-seam me-1"></i> <span id="badgeCompras">
+                            <?= intval($pendientes['compras'] ?? 0) ?>
+                        </span> Compras
+                    </span>
                 </div>
             </div>
 
-            <div class="col-lg-4" data-aos="fade-left">
-                <div class="card card-glass p-4 h-100">
-                    <h6 class="fw-bold text-danger mb-4"><i class="bi bi-exclamation-octagon-fill me-2"></i>Stock
-                        Crítico</h6>
-                    <div class="alert-container" id="contenedorCritico">
-                        <?php if (!empty($dataCriticoJS)): ?>
-                            <?php foreach ($dataCriticoJS as $item): ?>
-                                <div class="p-3 alert-item shadow-sm">
-                                    <div class="d-flex justify-content-between">
-                                        <span class="fw-bold small"><?= htmlspecialchars($item['producto']) ?></span>
-                                        <span class="badge bg-danger">Faltan:
-                                            <?= $item['stock_minimo'] - $item['stock'] ?></span>
-                                    </div>
-                                    <div class="text-body-secondary" style="font-size: 11px;">
-                                        <?= htmlspecialchars($item['almacen']) ?> - Actual: <?= $item['stock'] ?></div>
-                                </div>
-                            <?php endforeach; ?>
-                        <?php else: ?>
-                            <div class="text-center py-5 text-body-secondary small">Todo el stock está correcto</div>
-                        <?php endif; ?>
+            <!-- Filtros Dinámicos -->
+            <div class="card filter-card p-3 mb-4 shadow-sm" data-aos="fade-up">
+                <div class="row g-3 align-items-end">
+                    <div class="col-md-4">
+                        <label for="fecha_inicio" class="form-label small fw-bold text-secondary">Fecha Inicio</label>
+                        <input type="date" id="fecha_inicio" value="<?= $fecha_inicio ?>"
+                            class="form-control form-control-sm rounded-3">
+                    </div>
+                    <div class="col-md-4">
+                        <label for="fecha_fin" class="form-label small fw-bold text-secondary">Fecha Fin</label>
+                        <input type="date" id="fecha_fin" value="<?= $fecha_fin ?>"
+                            class="form-control form-control-sm rounded-3">
+                    </div>
+                    <div class="col-md-4">
+                        <label for="almacen_id" class="form-label small fw-bold text-secondary">Almacén</label>
+                        <select id="almacen_id" class="form-select form-select-sm rounded-3">
+                            <?php if ($_SESSION['almacen_id'] == 0): ?>
+                                <option value="">Seleccionar ubicación...</option>
+                            <?php endif; ?>
+                            <?php if (isset($listaAlmacenes) && (is_array($listaAlmacenes) || is_object($listaAlmacenes))): ?>
+                                <?php foreach ($listaAlmacenes as $almacen): ?>
+                                    <option value="<?= $almacen['id'] ?>">
+                                        <?= htmlspecialchars($almacen['nombre']) ?>
+                                    </option>
+                                <?php endforeach; ?>
+                            <?php endif; ?>
+                        </select>
                     </div>
                 </div>
             </div>
 
-            <div class="col-md-6" data-aos="fade-up">
-                <div class="card card-glass p-4">
-                    <h6 class="fw-bold mb-3">Valoración por Almacén ($)</h6>
-                    <canvas id="chartAlmacenes"></canvas>
+            <!-- Tarjetas KPI -->
+            <div class="row g-3 mb-4">
+                <div class="col-md-3" data-aos="zoom-in" data-aos-delay="100">
+                    <div class="card kpi-card bg-primary p-4 shadow-sm">
+                        <small class="opacity-75 uppercase fw-bold">Ventas del Mes</small>
+                        <h2 class="fw-bold mb-0" id="kpiVentas">$
+                            <?= number_format($totalVentas, 2) ?>
+                        </h2>
+                        <i class="bi bi-graph-up kpi-icon"></i>
+                    </div>
+                </div>
+                <div class="col-md-3" data-aos="zoom-in" data-aos-delay="200">
+                    <div class="card kpi-card bg-danger p-4 shadow-sm">
+                        <small class="opacity-75 uppercase fw-bold">Egresos del Mes</small>
+                        <h2 class="fw-bold mb-0" id="kpiEgresos">$
+                            <?= number_format($totalEgresos, 2) ?>
+                        </h2>
+                        <i class="bi bi-cart-dash kpi-icon"></i>
+                    </div>
+                </div>
+                <div class="col-md-3" data-aos="zoom-in" data-aos-delay="300">
+                    <div class="card kpi-card p-4 shadow-sm <?= $utilidad >= 0 ? 'bg-success' : 'bg-warning' ?>"
+                        id="cardUtilidad">
+                        <small class="opacity-75 uppercase fw-bold">Utilidad Bruta</small>
+                        <h2 class="fw-bold mb-0" id="kpiUtilidad">$
+                            <?= number_format($utilidad, 2) ?>
+                        </h2>
+                        <i class="bi bi-coin kpi-icon"></i>
+                    </div>
+                </div>
+                <div class="col-md-3" data-aos="zoom-in" data-aos-delay="400">
+                    <div class="card kpi-card bg-dark p-4 shadow-sm">
+                        <small class="opacity-75 uppercase fw-bold">Equipo Activo</small>
+                        <h2 class="fw-bold mb-0" id="kpiUsuarios">
+                            <?= $totalUsuarios ?>
+                        </h2>
+                        <i class="bi bi-people kpi-icon"></i>
+                    </div>
                 </div>
             </div>
 
-            <div class="col-md-6" data-aos="fade-up" data-aos-delay="200">
-                <div class="card card-glass p-4">
-                    <h6 class="fw-bold mb-3">Ranking de Productos</h6>
-                    <canvas id="chartProductos"></canvas>
+            <!-- Gráficos y Listas -->
+            <div class="row g-4">
+                <div class="col-lg-8" data-aos="fade-right">
+                    <div class="card card-glass p-4 h-100">
+                        <h6 class="fw-bold mb-4">Balance Semanal de Movimientos</h6>
+                        <canvas id="chartBalance" style="max-height: 350px;"></canvas>
+                    </div>
+                </div>
+
+                <div class="col-lg-4" data-aos="fade-left">
+                    <div class="card card-glass p-4 h-100">
+                        <h6 class="fw-bold text-danger mb-4"><i class="bi bi-exclamation-octagon-fill me-2"></i>Stock
+                            Crítico</h6>
+                        <div class="alert-container" id="contenedorCritico">
+                            <?php if (!empty($dataCriticoJS)): ?>
+                                <?php foreach ($dataCriticoJS as $item): ?>
+                                    <div class="p-3 alert-item shadow-sm">
+                                        <div class="d-flex justify-content-between">
+                                            <span class="fw-bold small">
+                                                <?= htmlspecialchars($item['producto']) ?>
+                                            </span>
+                                            <span class="badge bg-danger">Faltan:
+                                                <?= $item['stock_minimo'] - $item['stock'] ?>
+                                            </span>
+                                        </div>
+                                        <div class="text-body-secondary" style="font-size: 11px;">
+                                            <?= htmlspecialchars($item['almacen']) ?> - Actual:
+                                            <?= $item['stock'] ?>
+                                        </div>
+                                    </div>
+                                <?php endforeach; ?>
+                            <?php else: ?>
+                                <div class="text-center py-5 text-body-secondary small">Todo el stock está correcto</div>
+                            <?php endif; ?>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="col-md-6" data-aos="fade-up">
+                    <div class="card card-glass p-4">
+                        <h6 class="fw-bold mb-3">Valoración por Almacén ($)</h6>
+                        <canvas id="chartAlmacenes"></canvas>
+                    </div>
+                </div>
+
+                <div class="col-md-6" data-aos="fade-up" data-aos-delay="200">
+                    <div class="card card-glass p-4">
+                        <h6 class="fw-bold mb-3">Ranking de Productos</h6>
+                        <canvas id="chartProductos"></canvas>
+                    </div>
                 </div>
             </div>
+
         </div>
     </main>
 

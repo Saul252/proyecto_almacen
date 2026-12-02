@@ -20,7 +20,7 @@ $modulos = [
             ['id' => 'clientesEstatus', 'url' => '/myvet/clientesEstatus', 'icon' => 'bi-person-bounding-box', 'label' => 'Estatus Clientes', 'active' => ($archivoActual == 'clientesEstatus.php')],
             ['id' => 'ventasVendedor', 'url' => '/myvet/ventasVendedor', 'icon' => 'bi-award-fill', 'label' => 'Ventas Vendedor', 'active' => ($archivoActual == 'historialPedidosVendedorController.php')],
             ['id' => 'ventashistorial', 'url' => '/myvet/ventashistorial', 'icon' => 'bi-journal-text', 'label' => 'Historial de Ventas', 'active' => ($archivoActual == 'ventasHistorialController.php')],
-            ['id' => 'despachoshistorial', 'url' => '/myvet/despachosHistorialController.php', 'icon' => 'bi-lightning-charge', 'label' => 'Historial Despachos', 'active' => ($archivoActual == 'despachosHistorialController.php'), 'color' => '#711987'],
+            ['id' => 'despachoshistorial', 'url' => '/myvet/despachoshistorial', 'icon' => 'bi-lightning-charge', 'label' => 'Historial Despachos', 'active' => ($archivoActual == 'despachosHistorialController.php'), 'color' => '#711987'],
 
             ['id' => 'comprobantes', 'url' => '/myvet/comprobantes', 'icon' => 'bi-patch-check-fill', 'label' => 'Crear Comprobantes', 'active' => ($archivoActual == 'comprobantesPagoController.php')],
             ['id' => 'registrarPagos', 'url' => '/myvet/registrarPagos', 'icon' => 'bi-wallet-fill', 'label' => 'Registrar Pagos', 'active' => ($archivoActual == 'registrarPagosController.php')],
@@ -1394,4 +1394,803 @@ $idUsuarioPrefs = $_SESSION['id_usuario'] ?? $_SESSION['id'] ?? $_SESSION['nombr
         mantenimientoSistema();
         setInterval(mantenimientoSistema, 35000);
     });
+</script>
+<script>
+    /* ==========================================================================
+       DETECTOR DE CONEXIÓN + BUSCAMINAS OPCIONAL
+       Flujo:
+         offline  → aviso con borreguito triste + botón "Jugar"
+         jugar    → abre buscaminas (puede volver al aviso)
+         online   → cierra lo que esté abierto + borreguito feliz
+       Sin polling, sin fetch · solo eventos nativos del navegador
+       ========================================================================== */
+    (function () {
+
+        /* ----------------------------------------------------------------------
+           1) BORREGUITO TRISTE (para el aviso de "sin conexión")
+           ---------------------------------------------------------------------- */
+        const SVG_BORREGUITO_TRISTE = `
+   <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 500 500" width="500" height="500">
+  <defs>
+    <clipPath id="innerCircleClipSad">
+      <circle cx="250" cy="250" r="182" />
+    </clipPath>
+
+    
+    <linearGradient id="skyGradSad" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#607B8B" />
+      <stop offset="100%" stop-color="#B0C4DE" />
+    </linearGradient>
+
+    
+    <linearGradient id="waveGradSad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#4A778D" />
+      <stop offset="100%" stop-color="#1E3D52" />
+    </linearGradient>
+
+    <path id="topTextPathSad" d="M 48,250 A 202,202 0 1,1 452,250" />
+    <path id="bottomTextPathSad" d="M 42,250 A 208,208 0 0,0 458,250" />
+  </defs>
+
+  
+  <circle cx="250" cy="250" r="245" fill="#182B3E" stroke="#FFF8EB" stroke-width="4" />
+
+  
+  <path d="M 8,225 Q 35,235 62,225 L 62,310 Q 30,295 15,270 Z" fill="#4A778D" />
+  <path d="M 492,225 Q 465,235 438,225 L 438,310 Q 470,295 485,270 Z" fill="#4A778D" />
+
+  
+  <circle cx="250" cy="250" r="190" fill="#FFF8EB" />
+  <circle cx="250" cy="250" r="184" fill="#182B3E" />
+
+  
+  <text fill="#FFF8EB" font-family="&#39;Arial Black&#39;, &#39;Impact&#39;, sans-serif" font-weight="900" font-size="34" letter-spacing="2.5">
+    <textPath href="#topTextPathSad" startOffset="50%" text-anchor="middle">
+      ¡SE FUE EL INTERNET!
+    </textPath>
+  </text>
+
+  
+  <text fill="#FFF8EB" font-family="&#39;Arial Black&#39;, &#39;Impact&#39;, sans-serif" font-weight="900" font-size="25" letter-spacing="1.5">
+    <textPath href="#bottomTextPathSad" startOffset="50%" text-anchor="middle">
+      • SIN CONEXIÓN • MODO TRISTE •
+    </textPath>
+  </text>
+
+  
+  <g clip-path="url(#innerCircleClipSad)">
+    <rect x="60" y="60" width="380" height="380" fill="url(#skyGradSad)" />
+
+    
+    <g transform="translate(155, 82)">
+      <path d="M 0,18 Q 25,-2 50,18" fill="none" stroke="#FFF8EB" stroke-width="4" stroke-linecap="round" opacity="0.5" />
+      <path d="M 10,27 Q 25,13 40,27" fill="none" stroke="#FFF8EB" stroke-width="4" stroke-linecap="round" opacity="0.5" />
+      <circle cx="25" cy="36" r="3.5" fill="#FFF8EB" opacity="0.5" />
+      
+      <line x1="5" y1="5" x2="45" y2="40" stroke="#E05A47" stroke-width="4.5" stroke-linecap="round" />
+    </g>
+
+    
+    <path d="M 95,140 Q 110,125 125,133 Q 140,120 155,135 Q 165,135 170,140 Z" fill="#D0DCE5" />
+    <path d="M 315,145 Q 335,125 355,135 Q 375,118 395,135 Q 415,132 425,145 Z" fill="#D0DCE5" />
+
+    
+    <path d="M 65,260 C 110,235 160,245 205,270 C 260,300 340,305 435,280 L 435,440 L 65,440 Z" fill="url(#waveGradSad)" stroke="#182B3E" stroke-width="4" />
+
+    
+    <path d="M 245,260 C 200,265 165,255 148,270 C 138,280 168,295 245,282 Z" fill="#E89A9D" stroke="#182B3E" stroke-width="3.5" />
+
+    
+    <path d="M 180,312 C 165,302 140,290 132,298 C 125,304 140,315 152,320 C 135,326 122,336 128,344 C 135,350 162,336 185,330 C 235,355 320,350 365,318 C 395,295 405,245 385,215 C 365,190 325,195 312,222 C 295,260 235,288 180,312 Z" fill="#6C7A86" stroke="#182B3E" stroke-width="4" stroke-linejoin="round" />
+    <path d="M 215,334 C 265,348 325,340 362,315 C 380,298 388,270 380,252 C 350,285 285,320 215,334 Z" fill="#95A3AF" />
+
+    
+    <path d="M 295,308 C 280,328 268,348 275,353 C 283,358 305,338 318,320" fill="#6C7A86" stroke="#182B3E" stroke-width="4" stroke-linecap="round" />
+    <path d="M 365,300 C 378,312 392,324 388,330 C 384,336 366,326 355,315" fill="#6C7A86" stroke="#182B3E" stroke-width="4" stroke-linecap="round" />
+
+    
+    
+    <line x1="330" y1="210" x2="344" y2="205" stroke="#182B3E" stroke-width="2.5" stroke-linecap="round" />
+    <line x1="382" y1="210" x2="368" y2="205" stroke="#182B3E" stroke-width="2.5" stroke-linecap="round" />
+    
+    <circle cx="338" cy="216" r="4.5" fill="#182B3E" />
+    <circle cx="336.5" cy="214.5" r="1.5" fill="#FFFFFF" />
+    <circle cx="374" cy="216" r="4.5" fill="#182B3E" />
+    <circle cx="372.5" cy="214.5" r="1.5" fill="#FFFFFF" />
+    
+    <path d="M 332,222 Q 328,230 332,233 Q 336,230 332,222 Z" fill="#76C7EC" />
+    <path d="M 380,222 Q 384,230 380,233 Q 376,230 380,222 Z" fill="#76C7EC" />
+
+    
+    <ellipse cx="358" cy="225" rx="6.5" ry="4" fill="#182B3E" />
+    <path d="M 345,238 Q 358,230 371,238" fill="none" stroke="#182B3E" stroke-width="3" stroke-linecap="round" />
+    
+    <g stroke="#182B3E" stroke-width="2" stroke-linecap="round">
+      <line x1="340" y1="230" x2="326" y2="235" />
+      <line x1="340" y1="234" x2="327" y2="241" />
+      <line x1="376" y1="230" x2="390" y2="235" />
+      <line x1="376" y1="234" x2="389" y2="241" />
+    </g>
+
+    
+    <path d="M 238,215 C 228,245 235,275 258,285 L 265,295 C 272,298 280,292 276,282 L 295,260 C 305,245 298,220 286,210 Z" fill="#F8B4B7" stroke="#182B3E" stroke-width="3.5" />
+    
+    <path d="M 248,225 C 242,248 250,268 268,275" fill="none" stroke="#E89A9D" stroke-width="3" stroke-linecap="round" />
+
+    
+    <path d="M 255,238 C 272,243 288,245 296,251 C 300,255 294,261 286,258 C 272,253 258,251 250,248" fill="#F8B4B7" stroke="#182B3E" stroke-width="3" stroke-linecap="round" />
+
+    
+    <g fill="#E58288" stroke="#182B3E" stroke-width="3" stroke-linejoin="round">
+      <path d="M 218,172 C 195,165 180,170 185,180 C 190,186 205,184 215,182" />
+      <path d="M 212,185 C 185,188 174,195 182,202 C 190,206 202,198 212,195" />
+      <path d="M 215,198 C 192,208 184,218 196,220 C 206,220 214,208 220,205" />
+
+      <path d="M 305,165 C 325,158 340,162 335,172 C 330,178 315,176 308,175" />
+      <path d="M 312,178 C 338,180 348,188 340,195 C 332,199 320,190 312,188" />
+      <path d="M 310,190 C 332,200 340,210 328,212 C 318,212 310,200 304,198" />
+    </g>
+
+    
+    <ellipse cx="264" cy="180" rx="52" ry="38" transform="rotate(-4 264 180)" fill="#F8B4B7" stroke="#182B3E" stroke-width="3.5" />
+
+    
+    
+    <line x1="234" y1="170" x2="250" y2="165" stroke="#182B3E" stroke-width="3" stroke-linecap="round" />
+    <line x1="300" y1="166" x2="284" y2="162" stroke="#182B3E" stroke-width="3" stroke-linecap="round" />
+    
+    <circle cx="244" cy="179" r="6.5" fill="#182B3E" />
+    <circle cx="242" cy="177" r="2.2" fill="#FFFFFF" />
+    <circle cx="292" cy="174" r="6.5" fill="#182B3E" />
+    <circle cx="290" cy="172" r="2.2" fill="#FFFFFF" />
+    
+    <path d="M 237,187 Q 232,198 237,202 Q 242,198 237,187 Z" fill="#76C7EC" />
+    <path d="M 299,182 Q 304,193 299,197 Q 294,193 299,182 Z" fill="#76C7EC" />
+    
+    <path d="M 254,196 Q 269,186 284,194" fill="none" stroke="#182B3E" stroke-width="3" stroke-linecap="round" />
+
+    
+    <g transform="rotate(-12 258 140)">
+      <path d="M 222,132 C 205,116 195,99 202,94 C 210,89 225,109 232,129 Z" fill="#FFF8EB" stroke="#182B3E" stroke-width="2.5" />
+      <path d="M 230,136 L 236,102 C 238,94 252,94 258,100 C 264,94 278,94 280,102 L 286,136 Z" fill="#C99A62" stroke="#182B3E" stroke-width="3" stroke-linejoin="round" />
+      <path d="M 198,134 C 198,149 318,149 318,134 C 318,124 295,126 285,130 L 230,130 C 220,126 198,124 198,134 Z" fill="#D6AA72" stroke="#182B3E" stroke-width="3" />
+      <path d="M 230,126 Q 258,132 286,126" fill="none" stroke="#C84B31" stroke-width="5" />
+      <circle cx="258" cy="129" r="4" fill="#F4C44E" stroke="#182B3E" stroke-width="1.5" />
+    </g>
+
+    
+    <path d="M 105,365 Q 135,355 165,365 Q 195,350 230,365 Q 260,358 285,375 L 285,435 L 105,435 Z" fill="#DCE6EC" stroke="#182B3E" stroke-width="3.5" />
+  </g>
+</svg>`;
+
+        /* ----------------------------------------------------------------------
+           2) BORREGUITO FELIZ (para el aviso de "conexión restaurada")
+           ---------------------------------------------------------------------- */
+        const SVG_BORREGUITO_FELIZ = `
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 500 500" width="500" height="500">
+  <defs>
+    <clipPath id="innerCircleClipHappy">
+      <circle cx="250" cy="250" r="182" />
+    </clipPath>
+
+    
+    <linearGradient id="skyGradHappy" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#58C4F6" />
+      <stop offset="100%" stop-color="#D4F5FF" />
+    </linearGradient>
+
+    
+    <linearGradient id="waveGradHappy" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#48B2E0" />
+      <stop offset="100%" stop-color="#1E6089" />
+    </linearGradient>
+
+    <path id="topTextPathHappy" d="M 48,250 A 202,202 0 1,1 452,250" />
+    <path id="bottomTextPathHappy" d="M 42,250 A 208,208 0 0,0 458,250" />
+  </defs>
+
+  
+  <circle cx="250" cy="250" r="245" fill="#1C3958" stroke="#FFF8EB" stroke-width="4" />
+
+  
+  <path d="M 8,225 Q 35,215 62,235 L 62,310 Q 30,295 15,270 Z" fill="#5BBCE4" />
+  <path d="M 492,225 Q 465,215 438,235 L 438,310 Q 470,295 485,270 Z" fill="#5BBCE4" />
+
+  
+  <circle cx="250" cy="250" r="190" fill="#FFF8EB" />
+  <circle cx="250" cy="250" r="184" fill="#1C3958" />
+
+  
+  <text fill="#FFF8EB" font-family="&#39;Arial Black&#39;, &#39;Impact&#39;, sans-serif" font-weight="900" font-size="33" letter-spacing="2">
+    <textPath href="#topTextPathHappy" startOffset="50%" text-anchor="middle">
+      ¡YA VOLVIÓ EL INTERNET!
+    </textPath>
+  </text>
+
+  
+  <text fill="#FFF8EB" font-family="&#39;Arial Black&#39;, &#39;Impact&#39;, sans-serif" font-weight="900" font-size="25" letter-spacing="1.5">
+    <textPath href="#bottomTextPathHappy" startOffset="50%" text-anchor="middle">
+      • SEÑAL AL 100% • CONECTADOS •
+    </textPath>
+  </text>
+
+  
+  <g clip-path="url(#innerCircleClipHappy)">
+    <rect x="60" y="60" width="380" height="380" fill="url(#skyGradHappy)" />
+
+    
+    <circle cx="195" cy="108" r="14" fill="#FAD06C" />
+    <g stroke="#FAD06C" stroke-width="2.5" stroke-linecap="round">
+      <line x1="195" y1="86" x2="195" y2="90" />
+      <line x1="195" y1="126" x2="195" y2="130" />
+      <line x1="173" y1="108" x2="177" y2="108" />
+      <line x1="213" y1="108" x2="217" y2="108" />
+      <line x1="180" y1="93" x2="183" y2="96" />
+      <line x1="207" y1="120" x2="210" y2="123" />
+    </g>
+
+    
+    <g transform="translate(320, 92)">
+      <path d="M 0,18 Q 25,-2 50,18" fill="none" stroke="#2ECC71" stroke-width="4.5" stroke-linecap="round" />
+      <path d="M 9,26 Q 25,12 41,26" fill="none" stroke="#2ECC71" stroke-width="4.5" stroke-linecap="round" />
+      <path d="M 17,34 Q 25,26 33,34" fill="none" stroke="#2ECC71" stroke-width="4.5" stroke-linecap="round" />
+      <circle cx="25" cy="41" r="4" fill="#2ECC71" />
+    </g>
+
+    
+    <path d="M 105,135 Q 115,120 130,128 Q 145,115 160,130 Q 170,130 175,135 Z" fill="#FFFFFF" />
+    <path d="M 330,152 Q 345,135 365,142 Q 385,128 405,142 Q 420,140 430,152 Z" fill="#FFFFFF" />
+
+    
+    <path d="M 65,240 C 80,140 180,140 205,205 C 215,230 190,245 175,230 C 160,210 130,210 135,250 C 140,300 220,330 330,310 C 380,300 410,275 435,280 L 435,440 L 65,440 Z" fill="url(#waveGradHappy)" stroke="#1C3958" stroke-width="4" />
+    <path d="M 75,220 C 90,145 175,145 205,200 C 215,220 190,235 178,220 C 165,200 130,190 110,215 C 95,230 75,230 75,220 Z" fill="#FFF8EB" stroke="#1C3958" stroke-width="3.5" />
+
+    
+    <path d="M 245,255 C 200,250 165,220 148,232 C 135,242 165,282 245,280 Z" fill="#F8A5A8" stroke="#1C3958" stroke-width="3.5" />
+    <path d="M 240,262 C 200,260 175,238 160,245 C 152,250 175,270 240,270 Z" fill="#FBC4C6" />
+
+    
+    <path d="M 180,310 C 165,295 140,275 132,282 C 125,288 140,305 152,312 C 135,318 122,330 128,338 C 135,345 162,332 185,328 C 235,355 320,350 365,315 C 395,290 405,235 385,205 C 365,180 325,185 312,215 C 295,255 235,285 180,310 Z" fill="#7D8C99" stroke="#1C3958" stroke-width="4" stroke-linejoin="round" />
+    <path d="M 215,332 C 265,348 325,340 362,312 C 380,295 388,265 380,245 C 350,280 285,318 215,332 Z" fill="#A6B4C0" />
+
+    
+    <g fill="#586774">
+      <circle cx="285" cy="265" r="4" />
+      <circle cx="300" cy="255" r="3.5" />
+      <circle cx="272" cy="278" r="3" />
+      <circle cx="255" cy="285" r="4" />
+    </g>
+
+    
+    <path d="M 295,305 C 280,322 265,342 272,348 C 280,354 305,335 318,318" fill="#7D8C99" stroke="#1C3958" stroke-width="4" stroke-linecap="round" />
+    <path d="M 365,295 C 380,302 398,310 395,318 C 392,325 370,320 355,312" fill="#7D8C99" stroke="#1C3958" stroke-width="4" stroke-linecap="round" />
+
+    
+    <path d="M 332,208 Q 338,198 345,208" fill="none" stroke="#1C3958" stroke-width="3.2" stroke-linecap="round" />
+    <path d="M 368,208 Q 374,198 380,208" fill="none" stroke="#1C3958" stroke-width="3.2" stroke-linecap="round" />
+    <ellipse cx="360" cy="218" rx="7" ry="4.5" fill="#1C3958" />
+    <path d="M 342,226 Q 355,232 360,223 Q 365,232 378,226" fill="none" stroke="#1C3958" stroke-width="3" stroke-linecap="round" />
+    <path d="M 347,228 C 350,246 370,246 373,228 Z" fill="#8C2D38" stroke="#1C3958" stroke-width="2.5" />
+    <path d="M 353,239 Q 360,235 367,239 Q 360,244 353,239 Z" fill="#E87A82" />
+    <g stroke="#1C3958" stroke-width="2" stroke-linecap="round">
+      <line x1="340" y1="222" x2="326" y2="218" />
+      <line x1="340" y1="227" x2="325" y2="228" />
+      <line x1="380" y1="222" x2="394" y2="218" />
+      <line x1="380" y1="227" x2="395" y2="228" />
+    </g>
+
+    
+    <path d="M 235,215 C 225,245 235,275 258,285 L 265,295 C 272,298 280,292 276,282 L 295,260 C 305,245 300,220 288,210 Z" fill="#FBC4C6" stroke="#1C3958" stroke-width="3.5" />
+    
+    <path d="M 248,225 C 242,248 250,268 268,275" fill="none" stroke="#F49EA2" stroke-width="3" stroke-linecap="round" />
+
+    
+    <path d="M 255,235 C 272,240 288,242 296,248 C 300,252 294,258 286,255 C 272,250 258,248 250,245" fill="#FBC4C6" stroke="#1C3958" stroke-width="3" stroke-linecap="round" />
+
+    
+    <g fill="#F28B91" stroke="#1C3958" stroke-width="3" stroke-linejoin="round">
+      <path d="M 218,162 C 195,145 180,145 185,158 C 190,168 205,172 215,172" />
+      <path d="M 212,175 C 185,168 172,172 180,182 C 188,188 202,186 212,185" />
+      <path d="M 215,188 C 190,192 180,202 192,206 C 202,208 212,198 220,195" />
+
+      <path d="M 305,155 C 325,135 340,138 335,150 C 330,160 315,165 308,165" />
+      <path d="M 312,168 C 338,160 350,164 342,174 C 334,180 320,178 312,178" />
+      <path d="M 310,180 C 334,184 342,194 330,198 C 320,200 310,190 304,188" />
+    </g>
+
+    
+    <ellipse cx="264" cy="175" rx="52" ry="38" transform="rotate(-6 264 175)" fill="#FBC4C6" stroke="#1C3958" stroke-width="3.5" />
+
+    
+    <circle cx="244" cy="174" r="6.5" fill="#1C3958" />
+    <circle cx="242" cy="172" r="2.2" fill="#FFFFFF" />
+    <circle cx="292" cy="168" r="6.5" fill="#1C3958" />
+    <circle cx="290" cy="166" r="2.2" fill="#FFFFFF" />
+    <ellipse cx="232" cy="184" rx="7" ry="4" fill="#F28B91" opacity="0.85" />
+    <ellipse cx="305" cy="178" rx="7" ry="4" fill="#F28B91" opacity="0.85" />
+    <path d="M 253,181 Q 270,185 285,177 C 283,196 257,198 253,181 Z" fill="#8C2D38" stroke="#1C3958" stroke-width="2.5" />
+    <path d="M 260,189 Q 270,185 278,188 Q 270,194 260,189 Z" fill="#E87A82" />
+
+    
+    <g transform="rotate(-8 258 135)">
+      <path d="M 222,128 C 205,112 195,95 202,90 C 210,85 225,105 232,125 Z" fill="#FFF8EB" stroke="#1C3958" stroke-width="2.5" />
+      <path d="M 230,132 L 236,98 C 238,90 252,90 258,96 C 264,90 278,90 280,98 L 286,132 Z" fill="#D9A76A" stroke="#1C3958" stroke-width="3" stroke-linejoin="round" />
+      <path d="M 198,130 C 198,145 318,145 318,130 C 318,120 295,122 285,126 L 230,126 C 220,122 198,120 198,130 Z" fill="#E6B87D" stroke="#1C3958" stroke-width="3" />
+      <path d="M 230,122 Q 258,128 286,122" fill="none" stroke="#C84B31" stroke-width="5" />
+      <circle cx="258" cy="125" r="4" fill="#F4C44E" stroke="#1C3958" stroke-width="1.5" />
+    </g>
+
+    
+    <path d="M 105,365 Q 135,345 165,360 Q 195,335 230,360 Q 260,350 285,375 L 285,435 L 105,435 Z" fill="#FFF8EB" stroke="#1C3958" stroke-width="3.5" />
+    <g fill="#FFF8EB" stroke="#48B2E0" stroke-width="1.5" opacity="0.85">
+      <circle cx="395" cy="175" r="7" />
+      <circle cx="408" cy="195" r="5" />
+      <circle cx="418" cy="235" r="3.5" />
+      <circle cx="115" cy="175" r="4.5" />
+      <circle cx="100" cy="265" r="4" />
+    </g>
+  </g>
+</svg>
+        `;
+
+        /* ----------------------------------------------------------------------
+           3) ESTILOS DEL BUSCAMINAS
+           ---------------------------------------------------------------------- */
+        function inyectarEstilosBuscaminas() {
+            if (document.getElementById('style-buscaminas')) return;
+            const style = document.createElement('style');
+            style.id = 'style-buscaminas';
+            style.textContent = `
+            .myvet-mines-popup { max-width: 95vw !important; padding: 1.2em 1em !important; }
+            .myvet-mines { padding: 2px; }
+            .myvet-mines-header {
+                display: flex; justify-content: space-between; align-items: center;
+                background: #e2e8f0; padding: 8px 12px; border-radius: 10px;
+                margin-bottom: 10px; font-weight: 700; font-size: 0.95rem;
+                color: #1e293b;
+            }
+            .myvet-mines-counter { font-family: 'Courier New', monospace; letter-spacing: 0.5px; }
+            .myvet-mines-reset {
+                background: none; border: none; font-size: 1.4rem; cursor: pointer;
+                padding: 2px 10px; border-radius: 8px; transition: transform .15s;
+                line-height: 1;
+            }
+            .myvet-mines-reset:hover { transform: scale(1.15); }
+            .myvet-mines-board {
+                display: grid; gap: 2px; margin: 0 auto; width: 100%;
+                max-width: 340px; background: #94a3b8; padding: 3px;
+                border-radius: 8px; user-select: none; -webkit-user-select: none;
+                -webkit-tap-highlight-color: transparent;
+            }
+            .mm-cell {
+                display: flex; align-items: center; justify-content: center;
+                font-weight: 700; font-size: clamp(0.68rem, 2.1vw, 1rem);
+                border: none; border-radius: 3px; cursor: pointer;
+                background: linear-gradient(145deg, #e2e8f0, #cbd5e1);
+                color: #1e293b; padding: 0; aspect-ratio: 1;
+                transition: background .08s, transform .04s;
+                box-shadow: inset 0 1px 0 rgba(255,255,255,0.55);
+                font-family: inherit;
+            }
+            .mm-cell:hover:not(.mm-revealed):not(.mm-flag) {
+                background: linear-gradient(145deg, #f1f5f9, #e2e8f0);
+            }
+            .mm-cell:active:not(.mm-revealed) { transform: scale(0.93); }
+            .mm-cell.mm-revealed {
+                background: #f8fafc; cursor: default;
+                box-shadow: inset 0 0 0 1px #e2e8f0;
+            }
+            .mm-cell.mm-flag { background: linear-gradient(145deg, #fef3c7, #fde68a); }
+            .mm-cell.mm-mine, .mm-cell.mm-wrong { background: #fecaca !important; }
+            .mm-n1 { color: #2563eb; } .mm-n2 { color: #16a34a; }
+            .mm-n3 { color: #dc2626; } .mm-n4 { color: #7c3aed; }
+            .mm-n5 { color: #b45309; } .mm-n6 { color: #0891b2; }
+            .mm-n7 { color: #111827; } .mm-n8 { color: #6b7280; }
+            .myvet-mines-hint {
+                font-size: 0.68rem; opacity: 0.6; text-align: center;
+                margin-top: 10px; line-height: 1.4;
+            }
+            [data-bs-theme="dark"] .myvet-mines-header { background: #0f172a; color: #e2e8f0; }
+            [data-bs-theme="dark"] .mm-cell:not(.mm-revealed):not(.mm-flag) {
+                background: linear-gradient(145deg, #475569, #334155);
+                color: #e2e8f0;
+                box-shadow: inset 0 1px 0 rgba(255,255,255,0.08);
+            }
+            [data-bs-theme="dark"] .mm-cell:not(.mm-revealed):not(.mm-flag):hover {
+                background: linear-gradient(145deg, #64748b, #475569);
+            }
+            [data-bs-theme="dark"] .mm-cell.mm-revealed {
+                background: #0f172a;
+                box-shadow: inset 0 0 0 1px #1e293b;
+            }
+            [data-bs-theme="dark"] .mm-cell.mm-flag {
+                background: linear-gradient(145deg, #92400e, #451a03);
+            }
+            [data-bs-theme="dark"] .mm-n1 { color: #60a5fa; }
+            [data-bs-theme="dark"] .mm-n2 { color: #4ade80; }
+            [data-bs-theme="dark"] .mm-n3 { color: #f87171; }
+            [data-bs-theme="dark"] .mm-n4 { color: #a78bfa; }
+            [data-bs-theme="dark"] .mm-n5 { color: #fbbf24; }
+            [data-bs-theme="dark"] .mm-n6 { color: #22d3ee; }
+            [data-bs-theme="dark"] .mm-n7 { color: #f1f5f9; }
+            [data-bs-theme="dark"] .mm-n8 { color: #94a3b8; }
+        `;
+            document.head.appendChild(style);
+        }
+
+        /* ----------------------------------------------------------------------
+           4) ESTADO DEL BUSCAMINAS
+           ---------------------------------------------------------------------- */
+        const mmState = {
+            filas: 9, columnas: 9, minas: 10,
+            tablero: [], revelado: [], banderas: [],
+            juegoTerminado: false, minasColocadas: false,
+            banderasColocadas: 0, celdasReveladas: 0,
+            tiempoInicio: null, timerId: null
+        };
+
+        /* ----------------------------------------------------------------------
+           5) LÓGICA DEL BUSCAMINAS
+           ---------------------------------------------------------------------- */
+        function inicializarBuscaminas() {
+            const board = document.getElementById('mm-board');
+            if (!board) return;
+
+            board.style.gridTemplateColumns = `repeat(${mmState.columnas}, 1fr)`;
+
+            mmState.tablero = [];
+            mmState.revelado = [];
+            mmState.banderas = [];
+            mmState.juegoTerminado = false;
+            mmState.minasColocadas = false;
+            mmState.banderasColocadas = 0;
+            mmState.celdasReveladas = 0;
+            mmState.tiempoInicio = null;
+            detenerTimer();
+
+            const timeEl = document.getElementById('mm-time');
+            const minesEl = document.getElementById('mm-mines');
+            const resetBtn = document.getElementById('mm-reset');
+            if (timeEl) timeEl.textContent = '⏱ 0';
+            if (minesEl) minesEl.textContent = `💣 ${mmState.minas}`;
+            if (resetBtn) resetBtn.textContent = '🙂';
+
+            for (let f = 0; f < mmState.filas; f++) {
+                mmState.tablero[f] = [];
+                mmState.revelado[f] = [];
+                mmState.banderas[f] = [];
+                for (let c = 0; c < mmState.columnas; c++) {
+                    mmState.tablero[f][c] = 0;
+                    mmState.revelado[f][c] = false;
+                    mmState.banderas[f][c] = false;
+                }
+            }
+
+            board.innerHTML = '';
+            for (let f = 0; f < mmState.filas; f++) {
+                for (let c = 0; c < mmState.columnas; c++) {
+                    const cell = document.createElement('button');
+                    cell.className = 'mm-cell';
+                    cell.type = 'button';
+                    cell.dataset.f = f;
+                    cell.dataset.c = c;
+
+                    cell.addEventListener('click', (e) => { e.preventDefault(); mmClick(f, c); });
+                    cell.addEventListener('contextmenu', (e) => { e.preventDefault(); mmBandera(f, c); });
+
+                    let pressTimer = null;
+                    cell.addEventListener('touchstart', () => {
+                        pressTimer = setTimeout(() => { mmBandera(f, c); pressTimer = null; }, 450);
+                    }, { passive: true });
+                    const cancelPress = () => { if (pressTimer) { clearTimeout(pressTimer); pressTimer = null; } };
+                    cell.addEventListener('touchend', cancelPress);
+                    cell.addEventListener('touchmove', cancelPress);
+                    cell.addEventListener('touchcancel', cancelPress);
+
+                    board.appendChild(cell);
+                }
+            }
+
+            if (resetBtn) resetBtn.onclick = () => inicializarBuscaminas();
+        }
+
+        function colocarMinas(excluirF, excluirC) {
+            let colocadas = 0;
+            while (colocadas < mmState.minas) {
+                const f = Math.floor(Math.random() * mmState.filas);
+                const c = Math.floor(Math.random() * mmState.columnas);
+                if (Math.abs(f - excluirF) <= 1 && Math.abs(c - excluirC) <= 1) continue;
+                if (mmState.tablero[f][c] === -1) continue;
+                mmState.tablero[f][c] = -1;
+                colocadas++;
+            }
+            for (let f = 0; f < mmState.filas; f++) {
+                for (let c = 0; c < mmState.columnas; c++) {
+                    if (mmState.tablero[f][c] === -1) continue;
+                    let count = 0;
+                    for (let df = -1; df <= 1; df++) {
+                        for (let dc = -1; dc <= 1; dc++) {
+                            if (df === 0 && dc === 0) continue;
+                            const nf = f + df, nc = c + dc;
+                            if (nf >= 0 && nf < mmState.filas && nc >= 0 && nc < mmState.columnas) {
+                                if (mmState.tablero[nf][nc] === -1) count++;
+                            }
+                        }
+                    }
+                    mmState.tablero[f][c] = count;
+                }
+            }
+        }
+
+        function mmClick(f, c) {
+            if (mmState.juegoTerminado) return;
+            if (mmState.banderas[f][c] || mmState.revelado[f][c]) return;
+            if (!mmState.minasColocadas) {
+                colocarMinas(f, c);
+                mmState.minasColocadas = true;
+                iniciarTimer();
+            }
+            if (mmState.tablero[f][c] === -1) { perderJuego(f, c); return; }
+            revelarCelda(f, c);
+            verificarVictoria();
+        }
+
+        function revelarCelda(f, c) {
+            if (f < 0 || f >= mmState.filas || c < 0 || c >= mmState.columnas) return;
+            if (mmState.revelado[f][c] || mmState.banderas[f][c]) return;
+            mmState.revelado[f][c] = true;
+            mmState.celdasReveladas++;
+            const cell = document.querySelector(`.mm-cell[data-f="${f}"][data-c="${c}"]`);
+            if (!cell) return;
+            cell.classList.add('mm-revealed');
+            const valor = mmState.tablero[f][c];
+            if (valor > 0) {
+                cell.textContent = valor;
+                cell.classList.add(`mm-n${valor}`);
+            } else if (valor === 0) {
+                for (let df = -1; df <= 1; df++)
+                    for (let dc = -1; dc <= 1; dc++) {
+                        if (df === 0 && dc === 0) continue;
+                        revelarCelda(f + df, c + dc);
+                    }
+            }
+        }
+
+        function mmBandera(f, c) {
+            if (mmState.juegoTerminado || mmState.revelado[f][c]) return;
+            const cell = document.querySelector(`.mm-cell[data-f="${f}"][data-c="${c}"]`);
+            if (!cell) return;
+            const minesEl = document.getElementById('mm-mines');
+            if (mmState.banderas[f][c]) {
+                mmState.banderas[f][c] = false;
+                mmState.banderasColocadas--;
+                cell.classList.remove('mm-flag');
+                cell.textContent = '';
+            } else {
+                if (mmState.banderasColocadas >= mmState.minas) return;
+                mmState.banderas[f][c] = true;
+                mmState.banderasColocadas++;
+                cell.classList.add('mm-flag');
+                cell.textContent = '🚩';
+            }
+            if (minesEl) minesEl.textContent = `💣 ${mmState.minas - mmState.banderasColocadas}`;
+        }
+
+        function verificarVictoria() {
+            if (mmState.celdasReveladas === mmState.filas * mmState.columnas - mmState.minas) {
+                mmState.juegoTerminado = true;
+                detenerTimer();
+                const resetBtn = document.getElementById('mm-reset');
+                if (resetBtn) resetBtn.textContent = '😎';
+                for (let f = 0; f < mmState.filas; f++)
+                    for (let c = 0; c < mmState.columnas; c++)
+                        if (mmState.tablero[f][c] === -1 && !mmState.banderas[f][c]) {
+                            const cell = document.querySelector(`.mm-cell[data-f="${f}"][data-c="${c}"]`);
+                            if (cell) { cell.classList.add('mm-flag'); cell.textContent = '🚩'; }
+                        }
+            }
+        }
+
+        function perderJuego(fMina, cMina) {
+            mmState.juegoTerminado = true;
+            detenerTimer();
+            const resetBtn = document.getElementById('mm-reset');
+            if (resetBtn) resetBtn.textContent = '💀';
+            for (let f = 0; f < mmState.filas; f++)
+                for (let c = 0; c < mmState.columnas; c++) {
+                    const cell = document.querySelector(`.mm-cell[data-f="${f}"][data-c="${c}"]`);
+                    if (!cell) continue;
+                    if (mmState.tablero[f][c] === -1) {
+                        cell.classList.add('mm-revealed', 'mm-mine');
+                        if (!mmState.banderas[f][c]) cell.textContent = '💣';
+                    } else if (mmState.banderas[f][c]) {
+                        cell.classList.add('mm-wrong');
+                        cell.textContent = '❌';
+                    }
+                }
+            const celdaExplosion = document.querySelector(`.mm-cell[data-f="${fMina}"][data-c="${cMina}"]`);
+            if (celdaExplosion) {
+                celdaExplosion.style.background = '#dc2626';
+                celdaExplosion.textContent = '💥';
+            }
+        }
+
+        function iniciarTimer() {
+            if (mmState.timerId) return;
+            mmState.tiempoInicio = Date.now();
+            mmState.timerId = setInterval(() => {
+                const seg = Math.floor((Date.now() - mmState.tiempoInicio) / 1000);
+                const timeEl = document.getElementById('mm-time');
+                if (timeEl) timeEl.textContent = `⏱ ${seg}`;
+            }, 1000);
+        }
+
+        function detenerTimer() {
+            if (mmState.timerId) { clearInterval(mmState.timerId); mmState.timerId = null; }
+        }
+
+        /* ----------------------------------------------------------------------
+           6) ESTADO GENERAL
+           ---------------------------------------------------------------------- */
+        let estadoConexion = navigator.onLine;
+        const esOscuro = () => document.documentElement.getAttribute('data-bs-theme') === 'dark';
+
+        /* ----------------------------------------------------------------------
+           7) ALERTA: SIN CONEXIÓN (con botón para jugar)
+           ---------------------------------------------------------------------- */
+        function mostrarAlertaOffline() {
+            if (!estadoConexion) {
+                const dark = esOscuro();
+                Swal.fire({
+
+                    html: `
+                    <div class="d-flex flex-column align-items-center">
+                        ${SVG_BORREGUITO_TRISTE}
+                       
+                        <small style="opacity:.55;margin-top:6px;">
+                            Este aviso se cerrará solo cuando vuelva la red.
+                        </small>
+                    </div>
+                `,
+                    showConfirmButton: true,
+                    confirmButtonText: '🎮 Jugar mientras regresa el internet',
+                    confirmButtonColor: '#0d6efd',
+                    allowOutsideClick: false,
+                    allowEscapeKey: false,
+                    background: dark ? '#1e293b' : '#ffffff',
+                    color: dark ? '#f8fafc' : '#1e2022',
+                    didOpen: () => {
+                        Swal.getPopup()?.querySelector('.swal2-close')?.remove();
+                        const svg = Swal.getPopup()?.querySelector('svg');
+                        if (svg) {
+                            svg.animate(
+                                [
+                                    { transform: 'rotate(-3deg) translateY(0px)' },
+                                    { transform: 'rotate(3deg)  translateY(-4px)' },
+                                    { transform: 'rotate(-3deg) translateY(0px)' }
+                                ],
+                                { duration: 2400, iterations: Infinity, easing: 'ease-in-out' }
+                            );
+                        }
+                    }
+                }).then((result) => {
+                    if (result.isConfirmed && !estadoConexion) {
+                        mostrarAlertaJuego();
+                    }
+                });
+            }
+        }
+
+        /* ----------------------------------------------------------------------
+           8) ALERTA: BUSCAMINAS (con botón para volver)
+           ---------------------------------------------------------------------- */
+        function mostrarAlertaJuego() {
+            inyectarEstilosBuscaminas();
+            const dark = esOscuro();
+
+            Swal.fire({
+                title: '💣 Buscaminas',
+                html: `
+                <div class="myvet-mines">
+                    <div class="myvet-mines-header">
+                        <div class="myvet-mines-counter" id="mm-mines">💣 10</div>
+                        <button class="myvet-mines-reset" id="mm-reset" type="button" title="Reiniciar">🙂</button>
+                        <div class="myvet-mines-counter" id="mm-time">⏱ 0</div>
+                    </div>
+                    <div class="myvet-mines-board" id="mm-board"></div>
+                    <div class="myvet-mines-hint">
+                        <b>Clic</b>: descubrir · <b>Clic derecho</b> o <b>mantener</b>: bandera 🚩
+                    </div>
+                </div>
+            `,
+                width: 460,
+                showConfirmButton: true,
+                confirmButtonText: '← Volver al aviso',
+                confirmButtonColor: '#64748b',
+                allowOutsideClick: false,
+                allowEscapeKey: false,
+                background: dark ? '#1e293b' : '#ffffff',
+                color: dark ? '#f8fafc' : '#1e2022',
+                customClass: { popup: 'myvet-mines-popup' },
+                didOpen: () => {
+                    Swal.getPopup()?.querySelector('.swal2-close')?.remove();
+                    inicializarBuscaminas();
+                },
+                willClose: () => { detenerTimer(); }
+            }).then((result) => {
+                if (result.isConfirmed && !estadoConexion) {
+                    mostrarAlertaOffline();
+                }
+            });
+        }
+
+        /* ----------------------------------------------------------------------
+           9) ALERTA: CONEXIÓN RESTAURADA
+           ---------------------------------------------------------------------- */
+        function mostrarAlertaConexionRestaurada() {
+            const dark = esOscuro();
+            Swal.fire({
+                icon: undefined,
+                title: '¡Conexión restaurada!',
+                html: `
+                <div class="d-flex flex-column align-items-center">
+                    ${SVG_BORREGUITO_FELIZ}
+                    <p class="mt-3 mb-0 fw-semibold">Y hay internet otra vez 🎉</p>
+                </div>
+            `,
+                timer: 2500,
+                timerProgressBar: true,
+                showConfirmButton: false,
+                background: dark ? '#1e293b' : '#f8fafc',
+                color: dark ? '#f8fafc' : '#1e2022',
+                didOpen: () => {
+                    const svg = Swal.getPopup()?.querySelector('svg');
+                    if (svg) {
+                        svg.animate(
+                            [
+                                { transform: 'scale(0.85) rotate(-4deg)' },
+                                { transform: 'scale(1.08) rotate(3deg)' },
+                                { transform: 'scale(1)    rotate(0deg)' }
+                            ],
+                            { duration: 700, iterations: 1, easing: 'cubic-bezier(.34,1.56,.64,1)' }
+                        );
+                    }
+                }
+            });
+        }
+
+        /* ----------------------------------------------------------------------
+           10) EVENTOS NATIVOS DEL NAVEGADOR
+           ---------------------------------------------------------------------- */
+        window.addEventListener('offline', () => {
+            estadoConexion = false;
+            mostrarAlertaOffline();
+        });
+
+        window.addEventListener('online', () => {
+            const estabaDesconectado = !estadoConexion;
+            estadoConexion = true;
+            detenerTimer();
+            if (estabaDesconectado) {
+                // Swal.fire cierra automáticamente cualquier alerta previa
+                mostrarAlertaConexionRestaurada();
+            }
+        });
+
+        document.addEventListener('DOMContentLoaded', () => {
+            if (!navigator.onLine) {
+                estadoConexion = false;
+                mostrarAlertaOffline();
+            }
+        });
+
+        /* ----------------------------------------------------------------------
+           11) API pública opcional
+           ---------------------------------------------------------------------- */
+        window.myvetConexion = {
+            estaOnline: () => estadoConexion,
+            jugar: () => { if (!estadoConexion) mostrarAlertaJuego(); }
+        };
+
+    })();
 </script>
