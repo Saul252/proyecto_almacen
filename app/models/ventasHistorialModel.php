@@ -14,118 +14,131 @@ class VentaHistorialModel
     }
     public function obtenerVentasFiltradasConGanancia($filtros, $rol_id, $almacen_sesion)
     {
-        $where = " WHERE v.id>1";
+        // ── 1. Filtros que van en base_en (los más selectivos: fecha + almacén) ──
+        $where_en = " WHERE v.id > 1";
 
-        // Seguridad por Almacén
         if ($rol_id != 1) {
-            $where .= " AND v.almacen_id = $almacen_sesion ";
+            $where_en .= " AND v.almacen_id = " . intval($almacen_sesion);
         } elseif (!empty($filtros['almacen'])) {
-            $where .= " AND v.almacen_id = " . intval($filtros['almacen']);
+            $where_en .= " AND v.almacen_id = " . intval($filtros['almacen']);
         }
 
-        // Buscador (Folio o Cliente)
+        if (!empty($filtros['rango']) && $filtros['rango'] !== 'todos') {
+            $where_en .= $this->construirFiltroFechaEntrega($filtros);
+        }
+
+        // ── 2. Filtros que van en el SELECT exterior (dependen de JOINs profundos) ──
+        $where_out = "";
+
+        // Buscador: c.nombre_comercial viene de base_en, vh.* del JOIN exterior
         if (!empty($filtros['search'])) {
             $s = $this->db->real_escape_string($filtros['search']);
-            $where .= " AND (c.nombre_comercial LIKE '%$s%' OR en.id LIKE '%$s%' OR vh.nombre LIKE '%$s%' OR vh.placas LIKE '%$s%') ";
+            $where_out .= " AND (b.nombre_comercial LIKE '%$s%'
+                          OR b.entrega_id       LIKE '%$s%'
+                          OR vh.nombre          LIKE '%$s%'
+                          OR vh.placas          LIKE '%$s%') ";
         }
 
-        // Estatus Entrega
-
-
-        // Vendedor
+        // Encargado: t.id viene del JOIN a trabajadores vía trm → exterior
         if (!empty($filtros['encargado'])) {
             $st = $this->db->real_escape_string($filtros['encargado']);
-            $where .= " AND t.id = '$st' ";
+            $where_out .= " AND t.id = '$st' ";
         }
 
-        // Rango de Fechas
-        if (!empty($filtros['rango']) && $filtros['rango'] !== 'todos') {
-            $where .= $this->construirFiltroFechaEntrega($filtros);
-        }
-
-        // Filtro por Estado de Pago (Saldo)
-        $having = "";
+        // Estado de pago: antes era HAVING; ahora WHERE sobre base_en
         if (!empty($filtros['pago'])) {
-            $having = ($filtros['pago'] == 'deuda')
-                ? " HAVING (v.total - pagado) > 0.01 "
-                : " HAVING (v.total - pagado) <= 0.01 ";
+            $where_out .= ($filtros['pago'] == 'deuda')
+                ? " AND (b.total - b.pagado) > 0.01 "
+                : " AND (b.total - b.pagado) <= 0.01 ";
         }
 
-        $sql = "SELECT 
-    ROW_NUMBER() OVER (ORDER BY en.id ASC) AS num_registro,
-    en.id            AS entrega_id,
-    v.id as venta_id_id,
-    v.folio          AS venta_id,
-    a.nombre         AS almacen_origen,
-    t.nombre         AS encargado,
-    vh.nombre        AS vehiculo_nombre,
-    vh.placas        AS placas,
-    vh.tipo,
-    en.usuario_id,
-    en.fecha,
-    tc.id            AS folio,
-    c.nombre_comercial AS cliente,
-    MAX(trp.descripcion_punto) AS direccion_entrega,
-    IFNULL(tc.viaje_folio, 'Sin Viaje Asignado') AS viaje_folio,
-    IFNULL(tc.vehiculo_id, 999) AS vehiculo,
-/* ✅ costo — idéntico */
-(
-    SELECT IFNULL(SUM(lms.cantidad_salida * lms.costo_compra_historico), 0)
-    FROM lotes_movimientos_salida lms
-    WHERE lms.entrega_venta_id = en.id
-) AS costo_mercancia_vendida,
-
-/* ✅ venta pactada — JOIN por detalle_venta_id (no por producto_id) */
-/* venta pactada */
-(
-    SELECT IFNULL(SUM(
-        dv_inner.subtotal * (lms.cantidad_salida / NULLIF(dv_inner.cantidad, 0))
-    ), 0)
-    FROM lotes_movimientos_salida lms
-    INNER JOIN detalle_venta dv_inner ON dv_inner.id = lms.detalle_venta_id
-    WHERE lms.entrega_venta_id = en.id
-) AS venta_pactada_total,
-
-/* ganancia */
-(
-    SELECT IFNULL(SUM(
-        dv_inner.subtotal * (lms.cantidad_salida / NULLIF(dv_inner.cantidad, 0))
-        - lms.cantidad_salida * lms.costo_compra_historico
-    ), 0)
-    FROM lotes_movimientos_salida lms
-    INNER JOIN detalle_venta dv_inner ON dv_inner.id = lms.detalle_venta_id
-    WHERE lms.entrega_venta_id = en.id
-) AS ganancia
-FROM entregas_venta en
-INNER JOIN ventas v ON v.id = en.venta_id
-
-INNER JOIN transporte_repartos_maestro trm 
-    ON trm.id = (
-        SELECT trm_sub.id 
-        FROM transporte_repartos_maestro trm_sub
-        INNER JOIN movimientos m_sub       ON trm_sub.entrega_venta_id = m_sub.id
-        INNER JOIN detalle_entrega de_sub  ON de_sub.entrega_id = en.id
-        INNER JOIN detalle_venta dv_sub    ON dv_sub.id = de_sub.detalle_venta_id
-        WHERE m_sub.referencia_id = en.venta_id 
-          AND m_sub.producto_id   = dv_sub.producto_id
-        ORDER BY trm_sub.id DESC
-        LIMIT 1
-    )
-INNER JOIN transporte_consolidacion tc ON tc.reparto_id = trm.id
-INNER JOIN transporte_rutas_puntos trp ON trp.entrega_id = en.id
-LEFT  JOIN trabajadores t               ON t.id = trm.usuario_encargado_id
-LEFT  JOIN transporte_vehiculos vh      ON vh.id = trm.vehiculo_id   /* ✅ FIX: faltaba = vh.id */
-INNER JOIN usuarios u                   ON u.id  = v.vendedor_id
-INNER JOIN clientes c                   ON c.id  = v.id_cliente
-INNER JOIN almacenes a                  ON a.id  = v.almacen_id
-
-
-$where 
-GROUP BY 
-    en.id, en.venta_id, en.usuario_id, en.fecha,
-    tc.id, tc.viaje_folio, tc.vehiculo_id, v.fecha
-$having
-ORDER BY v.fecha DESC";
+        $sql = "WITH base_en AS (
+                SELECT
+                    en.id            AS entrega_id,
+                    en.venta_id,
+                    en.usuario_id,
+                    en.fecha         AS entrega_fecha,
+                    v.id             AS venta_id_v,
+                    v.folio,
+                    v.total,
+                  
+                    v.fecha          AS venta_fecha,
+                    v.vendedor_id,
+                    v.id_cliente,
+                    v.almacen_id,
+                    c.nombre_comercial
+                FROM entregas_venta en
+                INNER JOIN ventas   v ON v.id = en.venta_id
+                INNER JOIN clientes c ON c.id = v.id_cliente
+                $where_en
+            ),
+            trm_candidates AS (
+                SELECT b.entrega_id, trm.id AS trm_id
+                FROM base_en b
+                INNER JOIN detalle_entrega de ON de.entrega_id = b.entrega_id
+                INNER JOIN detalle_venta   dv ON dv.id = de.detalle_venta_id
+                INNER JOIN movimientos      m ON m.referencia_id = b.venta_id
+                                             AND m.producto_id   = dv.producto_id
+                INNER JOIN transporte_repartos_maestro trm
+                        ON trm.entrega_venta_id = m.id
+            ),
+            trm_map AS (
+                SELECT entrega_id, MAX(trm_id) AS trm_id
+                FROM trm_candidates
+                GROUP BY entrega_id
+            ),
+            cm AS (
+                SELECT
+                    lms.entrega_venta_id,
+                    SUM(lms.cantidad_salida * lms.costo_compra_historico)              AS costo_mercancia_vendida,
+                    SUM(dv.subtotal * (lms.cantidad_salida / NULLIF(dv.cantidad, 0)))  AS venta_pactada_total,
+                    SUM(dv.subtotal * (lms.cantidad_salida / NULLIF(dv.cantidad, 0))
+                        - lms.cantidad_salida * lms.costo_compra_historico)            AS ganancia
+                FROM lotes_movimientos_salida lms
+                INNER JOIN detalle_venta dv ON dv.id = lms.detalle_venta_id
+                INNER JOIN base_en        b ON b.entrega_id = lms.entrega_venta_id
+                GROUP BY lms.entrega_venta_id
+            ),
+            dir AS (
+                SELECT trp.entrega_id, MAX(trp.descripcion_punto) AS direccion_entrega
+                FROM transporte_rutas_puntos trp
+                INNER JOIN base_en b ON b.entrega_id = trp.entrega_id
+                GROUP BY trp.entrega_id
+            )
+            SELECT
+                ROW_NUMBER() OVER (ORDER BY b.entrega_id ASC)   AS num_registro,
+                b.entrega_id,
+                b.venta_id_v                                    AS venta_id_id,
+                b.folio                                         AS venta_id,
+                b.total                                         AS total_venta,
+                a.nombre                                        AS almacen_origen,
+                t.nombre                                        AS encargado,
+                vh.nombre                                       AS vehiculo_nombre,
+                vh.placas                                       AS placas,
+                vh.tipo,
+                b.usuario_id,
+                b.entrega_fecha                                 AS fecha,
+                tc.id                                           AS folio,
+                b.nombre_comercial                              AS cliente,
+                dir.direccion_entrega,
+                IFNULL(tc.viaje_folio, 'Sin Viaje Asignado')    AS viaje_folio,
+                IFNULL(tc.vehiculo_id, 999)                     AS vehiculo,
+                IFNULL(cm.costo_mercancia_vendida, 0)           AS costo_mercancia_vendida,
+                IFNULL(cm.venta_pactada_total, 0)               AS venta_pactada_total,
+                IFNULL(cm.ganancia, 0)                          AS ganancia
+            FROM base_en b
+            INNER JOIN trm_map                     tm  ON tm.entrega_id = b.entrega_id
+            INNER JOIN transporte_repartos_maestro trm ON trm.id = tm.trm_id
+            INNER JOIN transporte_consolidacion    tc  ON tc.reparto_id = trm.id
+            INNER JOIN dir                             ON dir.entrega_id = b.entrega_id
+            LEFT  JOIN trabajadores                t   ON t.id  = trm.usuario_encargado_id
+            LEFT  JOIN transporte_vehiculos        vh  ON vh.id = trm.vehiculo_id
+            INNER JOIN usuarios                    u   ON u.id  = b.vendedor_id
+            INNER JOIN almacenes                   a   ON a.id  = b.almacen_id
+            LEFT  JOIN cm                              ON cm.entrega_venta_id = b.entrega_id
+            WHERE 1=1
+            $where_out
+            ORDER BY b.venta_fecha DESC";
 
         $res = $this->db->query($sql);
         return $res ? $res->fetch_all(MYSQLI_ASSOC) : [];
