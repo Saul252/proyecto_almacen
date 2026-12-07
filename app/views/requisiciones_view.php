@@ -899,16 +899,15 @@
                 }
 
                 let htmlExtra = `<p class="mb-2">Folio: <span class="badge bg-body-secondary text-body border border-secondary-subtle">${res.folio || 'N/A'}</span></p>`;
-
                 const r = await Swal.fire({
                     title: '¡Venta Exitosa!',
                     html: `
-                        <div class="alert bg-body-secondary text-body small text-start py-2 mb-3 rounded-3">
-                            ${res.message || 'Operación realizada correctamente.'}
-                        </div>
-                        ${htmlExtra}
-                        <p class="text-body-secondary small mb-0">¿Deseas imprimir el comprobante?</p>
-                    `,
+        <div class="alert bg-body-secondary text-body small text-start py-2 mb-3 rounded-3">
+            ${res.message || 'Operación realizada correctamente.'}
+        </div>
+        ${htmlExtra}
+        <p class="text-body-secondary small mb-0">¿Deseas imprimir el comprobante?</p>
+    `,
                     icon: 'success',
                     showDenyButton: true,
                     showCancelButton: true,
@@ -920,24 +919,38 @@
                     customClass: { popup: 'rounded-4 shadow-lg bg-body text-body' }
                 });
 
-                let url = '';
-                if (r.isConfirmed) url = `/myvet/app/backend/ventas/ticket_venta.php?id=${res.id_venta}`;
-                if (r.isDenied) url = `/myvet/app/backend/ventas/ticketFormal.php?id=${res.id_venta}`;
-                if (url) window.open(url, '_blank');
-                location.reload();
+                let url = '', titulo = '', tipo = 'normal';
 
-                // 🔥 Ocultar el formulario en lugar de recargar
+                if (r.isConfirmed) {
+                    url = `/myvet/app/backend/ventas/ticket_venta.php?id=${res.id_venta}`;
+                    titulo = 'Ticket Térmico';
+                    tipo = 'ticket';
+                } else if (r.isDenied) {
+                    url = `/myvet/app/backend/ventas/ticketFormal.php?id=${res.id_venta}`;
+                    titulo = 'Remisión';
+                }
+
+                // Ocultar el formulario y mostrar aviso (ya no se recarga la página)
                 document.getElementById('formEditarSolicitud').style.display = 'none';
                 document.querySelector('.main-card').style.opacity = '0.5';
 
-                // Mostrar mensaje de que la venta se completó
                 const aviso = document.createElement('div');
                 aviso.className = 'alert alert-success text-center m-4';
                 aviso.innerHTML = `
-                    <h5><i class="bi bi-check-circle-fill me-2"></i> Venta registrada correctamente</h5>
-                    <p class="mb-0">Folio: <strong>${res.folio || 'N/A'}</strong></p>
-                `;
+    <h5><i class="bi bi-check-circle-fill me-2"></i> Venta registrada correctamente</h5>
+    <p class="mb-0">Folio: <strong>${res.folio || 'N/A'}</strong></p>
+`;
                 document.querySelector('.main-content').prepend(aviso);
+
+                if (url !== '') {
+                    VisorCP.abrir(url, titulo, {
+                        tipo,
+                        alCerrar: lanzarEvaluacionVale
+                    });
+                } else {
+                    // Eligió "Cerrar": también se evalúan las ofertas
+                    await lanzarEvaluacionVale();
+                }
 
             } catch (e) {
                 err('[submit guardar_venta]', e);

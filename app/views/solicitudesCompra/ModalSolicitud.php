@@ -1,9 +1,9 @@
 <div class="modal fade" id="modalSolicitud" tabindex="-1" aria-hidden="true">
-    <div class="modal-dialog modal-xl modal-dialog-centered modal-dialog-custom">
-        <div class="modal-content  shadow-lg rounded-4 overflow-hidden">
-            <form id="formSolicitud">
+    <div class="modal-dialog modal-fullscreen modal-dialog-custom">
+        <div class="modal-content shadow-lg rounded-0 overflow-hidden">
+            <form id="formSolicitud" class="d-flex flex-column h-100">
                 <!-- Encabezado -->
-                <div class="modal-header   pt-4 px-4 align-items-center">
+                <div class="modal-header pt-4 px-4 align-items-center flex-shrink-0">
                     <div class="d-flex align-items-center">
                         <div class="bg-primary text-white rounded-3 p-2 me-3 shadow-sm">
                             <i class="bi bi-file-earmark-plus fs-4"></i>
@@ -17,9 +17,9 @@
                     <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
                 </div>
 
-                <div class="modal-body px-4">
+                <div class="modal-body px-4 flex-grow-1 overflow-auto d-flex flex-column">
                     <!-- Fila de Controles -->
-                    <div class="row g-3 mb-4 p-4 rounded-4  shadow-sm align-items-end border">
+                    <div class="row g-3 mb-4 p-4 rounded-4 shadow-sm align-items-end border flex-shrink-0">
 
                         <!-- 1. Almacén de Cargo -->
                         <div class="col-md-6 col-lg-4 min-w-0">
@@ -36,8 +36,6 @@
                                     class="form-select border-slate-200 control-fixed-height <?= !$es_admin ? '' : '' ?>"
                                     <?= !$es_admin ? 'disabled' : '' ?> required>
 
-
-
                                     <?php foreach ($almacenes as $a): ?>
                                         <option value="<?= $a['id'] ?>" <?= ($a['id'] == $_SESSION['almacen_id']) ? 'selected' : '' ?>>
                                             <?= $a['nombre'] ?>
@@ -47,13 +45,11 @@
 
                                 <?php if (!$es_admin): ?>
                                     <span
-                                        class="input-group-text  text-body-secondary border-slate-200 control-fixed-height flex-shrink-0">
+                                        class="input-group-text text-body-secondary border-slate-200 control-fixed-height flex-shrink-0">
                                         <i class="bi bi-lock-fill"></i>
                                     </span>
                                 <?php endif; ?>
                             </div>
-
-
                         </div>
 
                         <!-- 2. Proveedor Sugerido -->
@@ -66,7 +62,6 @@
                                 <select name="proveedor_id" id="proveedor_id"
                                     class="form-select select2-modal border-slate-200" required>
                                     <option value="">Seleccionar proveedor...</option>
-
                                 </select>
                                 <button
                                     class="btn btn-outline-success px-3 d-flex align-items-center justify-content-center flex-shrink-0"
@@ -85,7 +80,6 @@
                             <div class="input-group input-group-fixed flex-nowrap w-100">
                                 <select id="buscadorProductos" class="form-select select2-modal border-slate-200">
                                     <option value="">Escribe SKU o nombre...</option>
-
                                 </select>
                                 <button type="button"
                                     class="btn btn-primary d-flex align-items-center justify-content-center px-3 flex-shrink-0"
@@ -99,24 +93,23 @@
                     </div>
 
                     <!-- Tabla de Detalle -->
-                    <div class="table-responsive border rounded-4 ">
+                    <div class="table-responsive border rounded-4 flex-grow-1" style="min-height: 220px;">
                         <table class="table align-middle mb-0" id="tablaDetalle">
-                            <thead class="">
+                            <thead class="sticky-top">
                                 <tr class="text-body-secondary small uppercase">
-                                    <th class="ps-4" style="width: 45%;">Producto</th>
-                                    <th style="width: 20%;">Cantidad</th>
-                                    <th style="width: 25%;">Presentación / Unidad</th>
-                                    <th style="width: 25%;">PrecioUnitario</th>
-                                    <th style="width: 50%;">Precio</th>
+                                    <th class="ps-4" style="width: 35%;">Producto</th>
+                                    <th style="width: 15%;">Cantidad</th>
+                                    <th style="width: 20%;">Presentación / Unidad</th>
+                                    <th style="width: 10%;">PrecioUnitario</th>
+                                    <th style="width: 10%;">Precio</th>
                                     <th style="width: 10%;" class="text-end pe-4">Acción</th>
                                 </tr>
                             </thead>
                             <tbody>
                             </tbody>
-
                         </table>
 
-                        <div id="emptyState" class="text-center py-5 ">
+                        <div id="emptyState" class="text-center py-5">
                             <div class="mb-3">
                                 <i class="bi bi-cart-plus opacity-25" style="font-size: 3.5rem;"></i>
                             </div>
@@ -126,7 +119,7 @@
                     </div>
 
                     <!-- Resumen del Total -->
-                    <div class="d-flex justify-content-end align-items-center mt-4">
+                    <div class="d-flex justify-content-end align-items-center mt-4 flex-shrink-0">
                         <div class="bg-dark bg-gradient text-white p-3 rounded-4 shadow-sm text-end px-4 min-w-200">
                             <small class="d-block text-white-50 fw-bold text-uppercase tracking-wider mb-1"
                                 style="font-size: 0.65rem; letter-spacing: 0.8px;">
@@ -141,7 +134,7 @@
                 </div>
 
                 <!-- Footer -->
-                <div class="modal-footer  p-4  d-flex justify-content-between align-items-center">
+                <div class="modal-footer p-4 d-flex justify-content-between align-items-center flex-shrink-0">
                     <button type="button" class="btn btn-outline-secondary rounded-pill px-4 fw-semibold"
                         data-bs-dismiss="modal">
                         Cancelar
@@ -157,11 +150,17 @@
 </div>
 
 <style>
-    /* Ampliación del Modal */
-    @media (min-width: 1200px) {
-        .modal-dialog-custom {
-            max-width: 92% !important;
-        }
+    /* Pantalla completa real */
+    .modal-dialog-custom.modal-fullscreen {
+        width: 100vw !important;
+        max-width: none !important;
+        height: 100vh !important;
+        margin: 0 !important;
+    }
+
+    .modal-dialog-custom.modal-fullscreen .modal-content {
+        height: 100%;
+        border-radius: 0 !important;
     }
 
     :root {
@@ -208,7 +207,6 @@
     .modal-body .select2-container--bootstrap-5 .select2-selection,
     .modal-body .select2-container .select2-selection--single {
         height: var(--control-height) !important;
-
         border-color: var(--border-color) !important;
         border-radius: 0.375rem !important;
         display: flex !important;
@@ -422,7 +420,7 @@
                             style="font-size:1.1rem; height:45px; min-width:140px;">
                     </td>
                     <td>
-                        <button type="button" class="btn btn-link text-danger" onclick="quitarFila(${id})">
+                        <button type="button" class="btn btn-link text-danger" onclick="quitarFilaModal(${id})">
                             <i class="bi bi-trash"></i>
                         </button>
                     </td>
@@ -461,7 +459,7 @@
         // =====================================================
         // QUITAR FILA
         // =====================================================
-        function quitarFila(id) {
+        function quitarFilaModal(id) {
             $(`#fila-${id}`).remove();
 
             if (!$('#tablaDetalle tbody tr').length) {
@@ -522,8 +520,6 @@
                         denyButtonColor: '#5856d6',
                         customClass: { popup: 'rounded-4 shadow-lg' }
                     }).then((result) => {
-                        let url = '';
-
                         if (result.isConfirmed) {
                             $('#modalSolicitud').modal('hide');
                             if (typeof prepararImpresion === 'function') prepararImpresion(res.id);
@@ -533,10 +529,8 @@
                                 if (typeof cargarSolicitudes === 'function') cargarSolicitudes();
                             }, 500);
                         } else if (result.isDenied) {
-                            url = `/myvet/app/controllers/solicitudesCompraController.php`;
+                            location.reload();
                         }
-
-                        if (url !== '') window.open(url, '_blank');
                     });
                 } else {
                     Swal.fire('Error', res.message, 'error');
@@ -572,7 +566,7 @@
         window.refrescarListaProveedores = refrescarListaProveedores;
         window.calcularTotalSol = calcularTotalSol;
         window.recargarProductos = recargarProductos;
-        window.quitarFila = quitarFila;
+        window.quitarFilaModal = quitarFilaModal;
         window.nuevaSolicitud = nuevaSolicitud;
 
     })();

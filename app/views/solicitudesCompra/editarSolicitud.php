@@ -2,13 +2,13 @@
      MODAL EDITAR SOLICITUD  (prefijo único: edS_)
 ════════════════════════════════════════════════════════════ -->
 <div class="modal fade" id="modalEditarSolicitud" tabindex="-1" aria-hidden="true">
-    <div class="modal-dialog modal-xl modal-dialog-centered modal-dialog-custom">
-        <div class="modal-content border-0 shadow-lg rounded-4 overflow-hidden">
-            <form id="edS_form">
+    <div class="modal-dialog modal-fullscreen modal-dialog-custom">
+        <div class="modal-content border-0 shadow-lg rounded-0 overflow-hidden">
+            <form id="edS_form" class="d-flex flex-column h-100">
                 <input type="hidden" name="edS_solicitud_id" id="edS_solicitud_id">
 
                 <!-- HEADER -->
-                <div class="modal-header border-0 pt-4 px-4 align-items-center">
+                <div class="modal-header border-0 pt-4 px-4 align-items-center flex-shrink-0">
                     <div class="d-flex align-items-center">
                         <div class="bg-warning text-white rounded-3 p-2 me-3 shadow-sm">
                             <i class="bi bi-pencil-square fs-4"></i>
@@ -25,8 +25,8 @@
                     <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
                 </div>
 
-                <div class="modal-body px-4">
-                    <div class="row g-3 mb-4 p-4 rounded-4 shadow-sm align-items-end border">
+                <div class="modal-body px-4 flex-grow-1 overflow-auto d-flex flex-column">
+                    <div class="row g-3 mb-4 p-4 rounded-4 shadow-sm align-items-end border flex-shrink-0">
 
                         <!-- Almacén de Cargo -->
                         <div class="col-md-6 col-lg-4 min-w-0">
@@ -94,15 +94,15 @@
                     </div>
 
                     <!-- Tabla de Detalle -->
-                    <div class="table-responsive border rounded-4">
+                    <div class="table-responsive border rounded-4 flex-grow-1" style="min-height: 220px;">
                         <table class="table align-middle mb-0" id="edS_tablaDetalle">
-                            <thead>
+                            <thead class="sticky-top">
                                 <tr class="text-body-secondary small uppercase">
-                                    <th class="ps-4" style="width: 45%;">Producto</th>
+                                    <th class="ps-4" style="width: 40%;">Producto</th>
                                     <th style="width: 15%;">Cantidad</th>
                                     <th style="width: 15%;">Presentación</th>
-                                    <th style="width: 15%;">P. Unitario</th>
-                                    <th style="width: 15%;">Precio</th>
+                                    <th style="width: 12%;">P. Unitario</th>
+                                    <th style="width: 13%;">Precio</th>
                                     <th style="width: 5%;" class="text-end pe-4"></th>
                                 </tr>
                             </thead>
@@ -119,7 +119,7 @@
                     </div>
 
                     <!-- Resumen -->
-                    <div class="d-flex justify-content-end align-items-center mt-4">
+                    <div class="d-flex justify-content-end align-items-center mt-4 flex-shrink-0">
                         <div class="bg-dark bg-gradient text-white p-3 rounded-4 shadow-sm text-end px-4 min-w-200">
                             <small class="d-block text-white-50 fw-bold text-uppercase tracking-wider mb-1"
                                 style="font-size: 0.65rem; letter-spacing: 0.8px;">
@@ -132,7 +132,8 @@
                         </div>
                     </div>
 
-                    <div class="alert alert-warning d-flex align-items-center gap-2 mt-3 mb-0" role="alert">
+                    <div class="alert alert-warning d-flex align-items-center gap-2 mt-3 mb-0 flex-shrink-0"
+                        role="alert">
                         <i class="bi bi-info-circle-fill"></i>
                         <div class="small">
                             Los productos eliminados de la tabla se <b>borrarán</b> al guardar.
@@ -142,7 +143,7 @@
                 </div>
 
                 <!-- FOOTER -->
-                <div class="modal-footer border-0 p-4 d-flex justify-content-between align-items-center">
+                <div class="modal-footer border-0 p-4 d-flex justify-content-between align-items-center flex-shrink-0">
                     <button type="button" class="btn btn-outline-secondary rounded-pill px-4 fw-semibold"
                         data-bs-dismiss="modal">
                         Cancelar

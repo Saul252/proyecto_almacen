@@ -1506,16 +1506,27 @@
                         confirmButtonColor: '#34c759',
                         denyButtonColor: '#5856d6',
                         customClass: { popup: 'rounded-4 shadow-lg bg-body text-body' }
-                    }).then((result) => {
-                        let url = '';
+                    }).then(async (result) => {
+                        let url = '', titulo = '', tipo = 'normal';
+
                         if (result.isConfirmed) {
                             url = `/myvet/app/backend/ventas/ticket_venta.php?id=${res.id_venta}`;
+                            titulo = 'Ticket Térmico';
+                            tipo = 'ticket';
                         } else if (result.isDenied) {
                             url = `/myvet/app/backend/ventas/ticketFormal.php?id=${res.id_venta}`;
+                            titulo = 'Remisión';
                         }
 
-                        if (url !== '') window.open(url, '_blank');
-                        location.reload();
+                        if (url !== '') {
+                            VisorCP.abrir(url, titulo, {
+                                tipo,
+                                alCerrar: lanzarEvaluacionVale
+                            });
+                        } else {
+                            // Eligió "Cerrar": también se evalúan las ofertas
+                            await lanzarEvaluacionVale();
+                        }
                     });
                 } else {
                     Swal.fire({
