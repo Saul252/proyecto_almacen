@@ -897,7 +897,13 @@
                 if (res.status !== 'success') {
                     throw new Error(res.message || 'Error desconocido');
                 }
-
+                const lanzarEvaluacionVale = async () => {
+                    if (typeof evaluarOfertasYAbrirCupon === 'function') {
+                        await evaluarOfertasYAbrirCupon();
+                    } else {
+                        console.error('evaluarOfertasYAbrirCupon no está definida (¿se cargó vales.js en esta página?)');
+                    }
+                };
                 let htmlExtra = `<p class="mb-2">Folio: <span class="badge bg-body-secondary text-body border border-secondary-subtle">${res.folio || 'N/A'}</span></p>`;
                 const r = await Swal.fire({
                     title: '¡Venta Exitosa!',

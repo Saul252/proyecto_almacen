@@ -1465,7 +1465,13 @@
                 });
 
                 const res = await resp.json();
-
+                const lanzarEvaluacionVale = async () => {
+                    if (typeof evaluarOfertasYAbrirCupon === 'function') {
+                        await evaluarOfertasYAbrirCupon();
+                    } else {
+                        console.error('evaluarOfertasYAbrirCupon no está definida (¿se cargó vales.js en esta página?)');
+                    }
+                };
                 if (res.status === 'success') {
                     const tieneDeuda = payload.monto_pagado < payload.total_venta;
                     const esEntregaTotal = (res.total_entregado ?? 0) >= (res.total_pedido ?? 0);
