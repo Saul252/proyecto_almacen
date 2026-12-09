@@ -4,9 +4,87 @@ const USER_ALMACEN_ID = <?= json_encode($_SESSION['almacen_id']) ?>;
 const ES_ADMIN = <?= ($_SESSION['rol_id'] == 1) ? 'true' : 'false' ?>;
 </script>
 <link href="/myvet/css/modalCompras.css" rel="stylesheet">
+
+<style>
+    /* ============================================================
+       FIX SCROLL iOS
+       El <form> está entre .modal-content y .modal-body, lo que rompe el
+       scroll interno de modal-dialog-scrollable. Se hace columna flex para
+       que solo el cuerpo haga scroll y el header/footer queden fijos.
+    ============================================================ */
+    #modalNuevaCompra .modal-dialog-scrollable {
+        height: calc(100vh - 1rem);     /* respaldo */
+        height: calc(100dvh - 1rem);    /* iOS: alto real visible (barra de Safari) */
+    }
+
+    @media (min-width: 576px) {
+        #modalNuevaCompra .modal-dialog-scrollable {
+            height: calc(100vh - 3.5rem);
+            height: calc(100dvh - 3.5rem);
+        }
+    }
+
+    #modalNuevaCompra .modal-content form {
+        flex: 1 1 auto;
+        display: flex;
+        flex-direction: column;
+        min-height: 0;
+        max-height: 100%;
+    }
+
+    #modalNuevaCompra .modal-body {
+        flex: 1 1 auto;
+        min-height: 0;
+        overflow-y: auto;
+        -webkit-overflow-scrolling: touch;
+        overscroll-behavior: contain;
+    }
+
+    /* iOS hace zoom al enfocar campos con letra menor a 16px */
+    @media (max-width: 767.98px) {
+
+        #modalNuevaCompra .form-control,
+        #modalNuevaCompra .form-select,
+        .select2-container--bootstrap-5 .select2-search__field {
+            font-size: 16px;
+        }
+    }
+
+    /* ---------- Select2 ---------- */
+    .select2-container--open {
+        z-index: 9999 !important;
+    }
+
+    .select2-dropdown {
+        pointer-events: auto;
+    }
+
+    .select2-results__options {
+        max-height: 200px !important;
+        overflow-y: auto !important;
+    }
+
+    .select2-container {
+        max-width: 100% !important;
+        width: 100% !important;
+    }
+
+    .select2-selection {
+        max-width: 100% !important;
+        overflow: hidden !important;
+    }
+
+    .select2-selection__rendered {
+        white-space: nowrap !important;
+        overflow: hidden !important;
+        text-overflow: ellipsis !important;
+    }
+</style>
+
 <div class="modal fade" id="modalNuevaCompra" tabindex="-1" aria-labelledby="modalNuevaCompraLabel" aria-hidden="true"
     data-bs-backdrop="static">
-    <div class="modal-dialog modal-xl">
+    <!-- modal-dialog-scrollable: encabezado y pie fijos, el cuerpo hace scroll -->
+    <div class="modal-dialog modal-xl modal-dialog-scrollable">
         <div class="modal-content  shadow-lg">
             <div class="modal-header bg-success text-white">
                 <h5 class="modal-title" id="modalNuevaCompraLabel">
@@ -108,7 +186,7 @@ const ES_ADMIN = <?= ($_SESSION['rol_id'] == 1) ? 'true' : 'false' ?>;
                                 <div class="col-md-3">
                                     <label class="form-label small fw-bold">Método de pago</label>
                                     <select name="metodo_pago" id="metodo_pago" class="form-select shadow-sm" required>
-                                        
+
                                         <option value="Efectivo">Efectivo</option>
                                         <option value="Transferencia">Transferencia</option>
                                         <option value="Tarjeta">Tarjeta</option>
@@ -164,54 +242,29 @@ const ES_ADMIN = <?= ($_SESSION['rol_id'] == 1) ? 'true' : 'false' ?>;
         </div>
     </div>
 </div>
-<style>
-.select2-container--open {
-    z-index: 9999 !important;
-}
 
-.select2-dropdown {
-    pointer-events: auto;
-}
-
-.select2-results__options {
-    max-height: 200px !important;
-    overflow-y: auto !important;
-}
-.select2-container{
-    max-width:100% !important;
-    width:100% !important;
-}
-
-.select2-selection{
-    max-width:100% !important;
-    overflow:hidden !important;
-}
-
-.select2-selection__rendered{
-    white-space:nowrap !important;
-    overflow:hidden !important;
-    text-overflow:ellipsis !important;
-}
-</style>
 <?php require_once __DIR__ . '/agregarPoductoModal.php'; ?>
 <?php require_once __DIR__ . '/modalProveedoresCompra.php'; ?>
 
 <script>
-    
-    
-        // Obtener el ID del almacén seleccionado
-    
-
-        // Aquí colocas la lógica o llamas a tu función
-        
- 
 /**
  * LÓGICA DE COMPRAS - JSEA
  */
+
+// FIX SCROLL iOS / MODALES APILADOS:
+// Este modal abre otros encima (producto, proveedor). Al cerrar uno de ellos, Bootstrap
+// quita 'modal-open' del body aunque este siga abierto y el scroll queda bloqueado.
+document.addEventListener('hidden.bs.modal', function() {
+    if (document.querySelector('.modal.show')) {
+        document.body.classList.add('modal-open');
+    }
+});
+
 function refrescar(){
-    refrescarListaProductosCompra()
+    refrescarListaProductosCompra();
     refrescarListaProveedores();
 }
+
 function abrirModalCompra() {
 
     const $selectProveedor = $('#select_proveedor');
@@ -237,8 +290,8 @@ function abrirModalCompra() {
     // Agregar primera fila
     agregarFilaCompra();
 
-    // 🔥 Mostrar modal primero
-    $('#modalNuevaCompra').modal('show');
+    // 🔥 Mostrar modal primero (getOrCreateInstance evita instancias duplicadas)
+    bootstrap.Modal.getOrCreateInstance(document.getElementById('modalNuevaCompra')).show();
 
     // 🔥 Inicializar select2 DESPUÉS de abrir
     if (ES_ADMIN) {
@@ -250,8 +303,6 @@ function abrirModalCompra() {
         }, 150);
     }
 }
-
-// --- PEGA ESTO DENTRO DE TU ETIQUETA <script> ---
 
 /**
  * Función para obtener el folio desde el servidor
@@ -279,11 +330,10 @@ function asignarSiguienteFolioCompra() {
         });
 }
 
-// MODIFICACIÓN: Agregamos la carga del folio a tu función de abrir modal
-// Busca tu función abrirModalCompra() y asegúrate de que llame a asignarSiguienteFolioCompra()
+// Agregamos la carga del folio a la función de abrir modal
 const originalAbrirModal = window.abrirModalCompra;
 window.abrirModalCompra = function() {
-    // Llamamos a la lógica original que ya tenías
+    // Llamamos a la lógica original
     originalAbrirModal();
 
     // Disparamos la carga del folio automático
@@ -291,8 +341,8 @@ window.abrirModalCompra = function() {
 };
 
 /**
- * Listener para asegurar que si abres el modal por otros medios (como data-bs-toggle), 
- * también se cargue el folio.
+ * Si abres el modal por otros medios (como data-bs-toggle),
+ * también se carga el folio, los productos y los proveedores.
  */
 window.addEventListener('load', function() {
     if (window.jQuery) {
@@ -317,25 +367,23 @@ function agregarFilaCompra() {
     const almacenesAMostrar = ES_ADMIN ?
         DATA_COMPRAS.almacenes :
         DATA_COMPRAS.almacenes.filter(alm => alm.id == USER_ALMACEN_ID);
-       
-         const valorTienda= ES_ADMIN ?
+
+    const valorTienda = ES_ADMIN ?
         0 :
-       1;
-       
-        //items[${idUnico}][cantidad_total_piezas]
+        1;
 
-   almacenesAMostrar.forEach(alm => {
+    almacenesAMostrar.forEach(alm => {
 
-    const inputBloqueado = !ES_ADMIN
-        ? 'onclick="return false;" style="opacity:0.7;"'
-        : '';
-
-    const filaResaltada =
-        alm.id == USER_ALMACEN_ID
-            ? 'table-info'
+        const inputBloqueado = !ES_ADMIN
+            ? 'onclick="return false;" style="opacity:0.7;"'
             : '';
 
-    filasAlmacenes += `
+        const filaResaltada =
+            alm.id == USER_ALMACEN_ID
+                ? 'table-info'
+                : '';
+
+        filasAlmacenes += `
     <tr class="${filaResaltada}">
         <td class="text-center align-middle">
             <input type="checkbox"
@@ -360,36 +408,35 @@ function agregarFilaCompra() {
                    oninput="validarReparto(${idUnico})">
         </td>
     </tr>`;
-});
+    });
     const html = `
 <div class="card mb-4  shadow-sm rounded-4 item-compra" id="card_item_${idUnico}">
     <div class="card-body p-3">
 
-        
         <div class="row g-3 mb-3">
 
-          <div class="col-md-4"> <!-- Aumenté a col-md-4 para que respire mejor -->
-   
-     <label class="form-label small text-body-secondary mb-1 label-urep">Producto</label>
-               
-    <div class="input-group input-group-sm shadow-sm">
-        <!-- El Select -->
-        <select name="items[${idUnico}][producto_id]" 
-            class="form-select select2-compra"
-            onchange="actualizarLabelsUnidad(${idUnico}, this)" required>
-            ${opcionesProd}
-        </select>
-        
-        <!-- El Botón pegado al select -->
-        <button type="button" 
-            class="btn btn-primary d-flex align-items-center" 
-            onclick="abrirModalProducto()"
-            title="Agregar nuevo producto">
-            <i class="bi bi-plus-lg me-1"></i>
-            <span class="d-none d-xl-inline">Nuevo</span>
-        </button>
-    </div>
-</div>
+          <div class="col-md-4">
+
+            <label class="form-label small text-body-secondary mb-1 label-urep">Producto</label>
+
+            <div class="input-group input-group-sm shadow-sm">
+                <!-- El Select -->
+                <select name="items[${idUnico}][producto_id]"
+                    class="form-select select2-compra"
+                    onchange="actualizarLabelsUnidad(${idUnico}, this)" required>
+                    ${opcionesProd}
+                </select>
+
+                <!-- El Botón pegado al select -->
+                <button type="button"
+                    class="btn btn-primary d-flex align-items-center"
+                    onclick="abrirModalProducto()"
+                    title="Agregar nuevo producto">
+                    <i class="bi bi-plus-lg me-1"></i>
+                    <span class="d-none d-xl-inline">Nuevo</span>
+                </button>
+            </div>
+          </div>
 
             <div class="col-md-1">
                 <label class="form-label small text-body-secondary mb-1 label-urep">Mayoreo</label>
@@ -414,7 +461,7 @@ function agregarFilaCompra() {
                     value="0" min="0" disabled
                     oninput="recalcularTotales(${idUnico})">
                 <input type="hidden" id="faltante_${idUnico}"  name="items[${idUnico}][cantidad_faltante]" class="hidden-faltante" value="0">
-        
+
                  </div>
 
             <div class="col-md-2">
@@ -427,7 +474,7 @@ function agregarFilaCompra() {
                     value="0" min="0" step="0.01"
                     oninput="recalcularTotales(${idUnico})"
                     placeholder="0.00">
-            </div> 
+            </div>
             <div class="col-md-2">
                 <label class="form-label small text-success fw-semibold mb-1">
                     <i class="bi bi-plus-circle-fill me-1"></i>Precio Unitario
@@ -440,10 +487,8 @@ function agregarFilaCompra() {
                     placeholder="0.00" required>
             </div>
 
-         
-
             <div class="col-md-2">
-               
+
                <label class="form-label small fw-semibold text-body-secondary mb-1">Costo total</label>
                 <div class="input-group input-group-sm shadow-sm">
                     <span class="input-group-text">$</span>
@@ -452,10 +497,10 @@ function agregarFilaCompra() {
                          oninput="recalcularTotales(${idUnico}, 'costoTotal')"
                         class="form-control input-costo-total"
                         placeholder="0" step="0.01"
-                      
+
                         required>
                 </div>
-                 
+
                 <input type="hidden" name="items[${idUnico}][precio_lote]" class="hidden-precio-lote" value="0">
             </div>
 
@@ -510,15 +555,17 @@ function agregarFilaCompra() {
 </div>
 `;
     $('#contenedorItemsCompra').append(html);
-   
+
     setTimeout(() => {
+        // dropdownParent = el .modal (no .modal-content): .modal-content tiene overflow:hidden
+        // por modal-dialog-scrollable y recortaría la lista desplegable
         $(`#card_item_${idUnico} .select2-compra`).select2({
             theme: 'bootstrap-5',
-            dropdownParent: $('#modalNuevaCompra .modal-content')
+            dropdownParent: $('#modalNuevaCompra')
         });
     }, 50);
     actualizarConteo();
-    
+
 }
 
 function actualizarLabelsUnidad(id, select) {
@@ -633,10 +680,7 @@ function recalcularTotales(id, origen = '') {
                     .val(precioUnitario);
 
                 }
-                    
 
-                // 🔥 SOLO AQUÍ actualizamos precio unitario
-               
             }
         }
 
@@ -649,7 +693,7 @@ function recalcularTotales(id, origen = '') {
 
             const subtotalMayoreo = mayoreo > 0 ? (mayoreo * precioUnitario) : 0;
             const subtotalSueltas = (sueltas !== 0 && factor > 0) ? ((sueltas / factor) * precioUnitario) : 0;
-            
+
             costoTotal = subtotalMayoreo + subtotalSueltas;
 
             // 🔥 SOLO AQUÍ actualizamos costo total
@@ -704,6 +748,7 @@ function recalcularTotales(id, origen = '') {
         recalculandoTotales = false;
     }
 }
+
 function validarReparto(id) {
     const card = $(`#card_item_${id}`);
     const total = parseFloat(card.find('.hidden-total-piezas').val()) || 0;
@@ -793,9 +838,9 @@ function refrescarListaProductosCompra(nuevoIdSeleccionar = null) {
 
             let html = '<option value="">Seleccione Producto </option>';
             productos.forEach(p => {
-                html += `<option value="${p.id}" 
-                            data-factor="${p.factor_conversion}" 
-                            data-ubase="${p.unidad_medida}" 
+                html += `<option value="${p.id}"
+                            data-factor="${p.factor_conversion}"
+                            data-ubase="${p.unidad_medida}"
                             data-urep="${p.unidad_reporte}">${p.nombre} (${p.sku})</option>`;
             });
 
@@ -815,11 +860,11 @@ function refrescarListaProductosCompra(nuevoIdSeleccionar = null) {
 function refrescarListaProveedores() {
     let almacen = $('#almacen_id_cabecera_visual').val();
     let $proveedorSelect = $('#select_proveedor'); // Referencia al elemento jQuery
-    
+
     if (!almacen) return;
 
     $.get(`/myvet/app/controllers/egresosController.php?action=getProveedoresJSONAlmacen&almacen=${almacen}`, function(data) {
-        
+
         // 1. Extraer correctamente el array de proveedores
         let proveedores = [];
         if (Array.isArray(data)) {
@@ -835,7 +880,7 @@ function refrescarListaProveedores() {
 
         // 3. Construir la lista de opciones
         let htmlOptions = '<option value="">Seleccione un proveedor</option>';
-        
+
         if (proveedores.length > 0) {
             proveedores.forEach(p => {
                 htmlOptions += `<option value="${p.id}" data-deuda="${p.total_deuda}">${p.nombre_comercial}</option>`;
@@ -852,45 +897,6 @@ function refrescarListaProveedores() {
     });
 }
 
-// function calcularPrecioUnitarioLote(id) {
-
-//     const card = $(`#card_item_${id}`);
-
-//     const costoTotalRenglon = parseFloat(card.find('.input-costo-total').val()) || 0;
-
-//     const piezasReales = parseFloat(card.find('.input-cantidad-recibida').val()) || 0;
-//     const excedente = parseFloat(card.find('.input-excedente').val()) || 0;
-
-//     // 🔥 calcular base correctamente
-//     let piezasBase = piezasReales - excedente;
-
-//     // 🛑 evitar negativos o 0
-//     if (piezasBase <= 0) {
-//         piezasBase = 0;
-//     }
-
-//     let precioUnitario = 0;
-
-//     if (piezasBase > 0) {
-//         precioUnitario = costoTotalRenglon / piezasBase;
-//     }
-
-//     // 🛡️ blindaje
-//     if (!isFinite(precioUnitario)) {
-//         precioUnitario = 0;
-//     }
-
-//     card.find('.hidden-precio-lote').val(precioUnitario.toFixed(4));
-
-//     card.find('.span-precio-lote').text(
-//         '$ ' + precioUnitario.toLocaleString(undefined, {
-//             minimumFractionDigits: 2,
-//             maximumFractionDigits: 4
-//         })
-//     );
-
-//     actualizarGranTotal();
-// }
 /**
  * MANEJO DEL SUBMIT (BLINDADO)
  */
@@ -936,7 +942,7 @@ function procesarGuardadoCompra(event) {
         if (parseFloat($(this).val()) > 0) hayFaltantes = true;
     });
 
-    // 3. CONFIRMACIÓN Y ENVÍO AJAX (Tu bloque original)
+    // 3. CONFIRMACIÓN Y ENVÍO AJAX
     Swal.fire({
         title: hayFaltantes ? '¿Registrar con Faltantes?' : '¿Confirmar Registro?',
         text: hayFaltantes ?
@@ -1001,8 +1007,6 @@ document.addEventListener('DOMContentLoaded', function() {
     const box = document.getElementById('deuda_proveedor');
     const input = document.getElementById('input_pagar_deuda');
 
-    // Limpia formato ($, comas, etc.)
-
     select.addEventListener('change', function() {
 
         const option = this.options[this.selectedIndex];
@@ -1015,7 +1019,7 @@ document.addEventListener('DOMContentLoaded', function() {
             minimumFractionDigits: 2
         });
 
-        // 🔥 opcional: cambiar color si debe o no
+        // 🔥 cambiar color si debe o no
         if (deuda > 0) {
             box.classList.remove('text-success');
             box.classList.add('text-danger');
