@@ -51,6 +51,9 @@ $gruposModulos = [
             ['id' => 'movimientos', 'url' => '/myvet/movimientos', 'icon' => 'bi-shuffle', 'class' => 'text-primary', 'label' => 'Movimientos'],
             ['id' => 'Mermas', 'url' => '/myvet/Mermas', 'icon' => 'bi-trash3-fill', 'class' => 'text-danger', 'label' => 'Mermas'],
             ['id' => 'transmutaciones', 'url' => '/myvet/transmutaciones', 'icon' => 'bi-signpost-split-fill', 'class' => 'text-secondary', 'label' => 'Conversiones'],
+            ['id' => 'transmutacionesMasivo', 'url' => '/myvet/transmutacionesMasivo', 'icon' => 'bi-arrow-left-right', 'class' => 'text-secondary', 'label' => 'Conversiones Masivo'],
+            ['id' => 'ofertas', 'url' => '/myvet/ofertas', 'icon' => 'bi-percent', 'class' => 'text-success', 'label' => 'Ofertas'],
+            ['id' => 'vales', 'url' => '/myvet/vales', 'icon' => 'bi-ticket-perforated', 'class' => 'text-warning', 'label' => 'Vales'],
             ['id' => 'historialLotes', 'url' => '/myvet/historialLotes', 'icon' => 'bi-upc-scan', 'class' => 'text-body-secondary', 'label' => 'Historial Lotes'],
             ['id' => 'comprasHistorial', 'url' => '/myvet/comprasHistorial', 'icon' => 'bi-bookshelf', 'class' => 'text-dark', 'label' => 'Historial Compras'],
         ]

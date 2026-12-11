@@ -36,6 +36,7 @@
     RewriteRule ^movimientos/?$ app/controllers/movimientosController.php [QSA,L]
     RewriteRule ^Mermas/?$ app/controllers/mermasController.php [QSA,L]
     RewriteRule ^transmutaciones/?$ app/controllers/transmutacionesController.php [QSA,L]
+     RewriteRule ^transmutacionesMasivo/?$ app/controllers/transmutacionesControllerMasivo.php [QSA,L]
     RewriteRule ^historialLotes/?$ app/controllers/lotesHistorialController.php [QSA,L]
     RewriteRule ^comprasHistorial/?$ app/controllers/comprasHistorialController.php [QSA,L]
     RewriteRule ^despachoshistorial/?$ app/controllers/despachosHistorialController.php [QSA,L]
@@ -45,6 +46,8 @@
     RewriteRule ^finanzas_admin/?$ app/controllers/finanzasAdmController.php [QSA,L]
     RewriteRule ^corteCaja/?$ app/controllers/corteCajaController.php [QSA,L]
     RewriteRule ^tesoreria/?$ app/controllers/tesoreriaController.php [QSA,L]
+    RewriteRule ^ofertas/?$ app/controllers/ofertasController.php [QSA,L]
+    RewriteRule ^vales/?$ app/controllers/valesController.php [QSA,L]
 
     # --- ATENCIÓN MÉDICA ---
     RewriteRule ^pacientes/?$ app/controllers/pacientesController.php [QSA,L]

@@ -48,6 +48,9 @@ $modulos = [
             ['id' => 'movimientos', 'url' => '/myvet/movimientos', 'icon' => 'bi-shuffle', 'label' => 'Movimientos', 'active' => ($archivoActual == 'movimientosController.php')],
             ['id' => 'Mermas', 'url' => '/myvet/Mermas', 'icon' => 'bi-trash3-fill', 'label' => 'Mermas', 'active' => ($archivoActual == 'mermasController.php')],
             ['id' => 'transmutaciones', 'url' => '/myvet/transmutaciones', 'icon' => 'bi-signpost-split-fill', 'label' => 'Conversiones', 'active' => ($archivoActual == 'transmutacionesController.php')],
+            ['id' => 'transmutacionesMasivo', 'url' => '/myvet/transmutacionesMasivo', 'icon' => 'bi-arrow-left-right', 'label' => 'Conversiones Masivo', 'active' => ($archivoActual == 'transmutacionesController.php')],
+            ['id' => 'ofertas', 'url' => '/myvet/ofertas', 'icon' => 'bi-percent', 'label' => 'Ofertas', 'active' => ($archivoActual == 'ofertasController.php')],
+            ['id' => 'vales', 'url' => '/myvet/vales', 'icon' => 'bi-ticket-perforated', 'label' => 'Vales', 'active' => ($archivoActual == 'valesController.php')],
             ['id' => 'historialLotes', 'url' => '/myvet/historialLotes', 'icon' => 'bi-upc-scan', 'label' => 'Historial de Lotes', 'active' => ($archivoActual == 'lotesHistorialController.php')],
             ['id' => 'comprasHistorial', 'url' => '/myvet/comprasHistorial', 'icon' => 'bi-bookshelf', 'label' => 'Historial de Compras', 'active' => ($archivoActual == 'comprasHistorialController.php')],
         ]

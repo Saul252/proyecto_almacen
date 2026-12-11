@@ -14,8 +14,8 @@ require_once __DIR__ . '/../../config/conexion.php';
 require_once __DIR__ . '/../models/valesModel.php';
 
 $valesModel = new ValesModel($conexion);
-$paginaActual = 'vales';
-protegerPagina('vales');
+// $paginaActual = 'vales';
+// protegerPagina('vales');
 // ========================================
 // ACTION
 // ========================================
