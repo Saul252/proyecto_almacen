@@ -24,7 +24,6 @@
     <link href="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/css/select2.min.css" rel="stylesheet" />
     <link href="https://cdn.jsdelivr.net/npm/select2-bootstrap-5-theme@1.3.0/dist/select2-bootstrap-5-theme.min.css"
         rel="stylesheet" />
-
     <style>
         /* Variables de color para Modo Claro (por defecto) */
         :root {
@@ -351,6 +350,96 @@
             -webkit-background-clip: text;
             -webkit-text-fill-color: transparent;
         }
+
+        /* ==========================================================================
+   TABLA QUE ESCALA AL ALTO DE LA PANTALLA (con scroll interno)
+   Debe ir al final para ganarle a las reglas anteriores.
+   ========================================================================== */
+        .page-header-gradient {
+            flex-shrink: 0;
+        }
+
+        .tabla-scroll {
+            overflow: auto;
+        }
+
+        /* Cabecera fija: capa translúcida del tema sobre un fondo opaco (las filas no se transparentan) */
+        .tabla-scroll thead th {
+            position: sticky;
+            top: 0;
+            z-index: 2;
+            background-color: var(--card-bg);
+            background-image: linear-gradient(var(--pos-table-header-bg), var(--pos-table-header-bg));
+        }
+
+        /* Escritorio: la tarjeta ocupa la pantalla y la tabla se estira */
+        @media (min-width: 992px) {
+            .main-content {
+                min-height: 0;
+            }
+
+            .main-card {
+                height: var(--card-h, calc(100dvh - 90px));
+                /* el JS lo ajusta con precisión */
+                display: flex;
+                flex-direction: column;
+            }
+
+            #formEditarSolicitud {
+                flex: 1;
+                min-height: 0;
+                display: flex;
+                flex-direction: column;
+            }
+
+            .body-area {
+                flex: 1;
+                min-height: 0;
+                display: flex;
+                flex-direction: column;
+            }
+
+            .body-area>.row {
+                flex: 1;
+                min-height: 0;
+            }
+
+            .col-izq {
+                display: flex;
+                flex-direction: column;
+                min-height: 0;
+                overflow-y: auto;
+            }
+
+            .col-der {
+                min-height: 0;
+                overflow-y: auto;
+            }
+
+            .col-der>* {
+                flex-shrink: 0;
+            }
+
+            .card-tabla {
+                flex: 1;
+                min-height: 160px;
+                display: flex;
+                flex-direction: column;
+            }
+
+            .tabla-scroll {
+                flex: 1;
+                min-height: 0;
+            }
+        }
+
+        /* Móvil / tablet: altura razonable con scroll propio */
+        @media (max-width: 991.98px) {
+            .tabla-scroll {
+                min-height: 260px;
+                max-height: 60vh;
+            }
+        }
     </style>
 </head>
 
@@ -373,9 +462,9 @@
                     </button>
                 </div>
 
-                <div class="p-4">
+                <div class="p-4 body-area">
                     <!-- GRID PRINCIPAL: LATERAL Y CONTENIDO -->
-                    <div class="row g-4">
+                    <div class="row gx-4 gy-4 gy-lg-0">
 
                         <!-- ==========================================
                          BARRA LATERAL IZQUIERDA (CONTROLES GENERALES)
@@ -385,10 +474,10 @@
                         <!-- ==========================================
                          ÁREA PRINCIPAL DERECHA (BÚSQUEDA Y TABLA)
                          ========================================== -->
-                        <div class="col-lg-9">
+                        <div class="col-lg-9 col-izq">
 
                             <!-- Añadir Producto (ARRIBA DEL CONTENIDO) -->
-                            <div class="card-filter-box p-3 mb-4 shadow-sm rounded-4">
+                            <div class="card-filter-box p-3 mb-4 shadow-sm rounded-4 flex-shrink-0">
                                 <label class="form-label text-body-secondary fw-semibold small mb-1">
                                     <i class="bi bi-search me-1 text-primary"></i> Añadir Producto
                                 </label>
@@ -406,8 +495,8 @@
                             </div>
 
                             <!-- Tabla de Artículos -->
-                            <div class="card shadow-sm rounded-4 overflow-hidden mb-4">
-                                <div class="table-responsive" style="min-height:280px !important; max-height: 340px;">
+                            <div class="card shadow-sm rounded-4 overflow-hidden mb-4 card-tabla">
+                                <div class="table-responsive tabla-scroll">
                                     <table class="table table-hover  table-striped align-middle mb-0"
                                         id="tablaDetalleEditar">
                                         <thead class="border-bottom">
@@ -440,7 +529,7 @@
                             </div>
 
                             <!-- Sección Inferior: Pagos, Notas y Total -->
-                            <div class="row g-3 align-items-stretch">
+                            <div class="row g-3 align-items-stretch flex-shrink-0">
                                 <!-- Panel Izquierdo: Formas de Pago y Observaciones -->
                                 <div class="col-lg-12">
                                     <div class="card shadow-sm rounded-4  p-4">
@@ -510,7 +599,7 @@
 
                         </div>
 
-                        <div class="col-lg-3  d-flex flex-column gap-4">
+                        <div class="col-lg-3  d-flex flex-column gap-4 col-der">
 
                             <!-- CONTENEDOR 1: Datos de la Venta -->
                             <div class="card-filter-box p-3 shadow-sm rounded-4">
@@ -624,6 +713,8 @@
             </form>
         </div>
 
+        <!-- Ajuste de alto: la tarjeta ocupa el 100% de la pantalla y la tabla se estira -->
+
 
         <div style="display:none;" class="col-12 mt-3">
             <div class="card shadow-sm" style="border-radius: 1.5rem;">
@@ -680,6 +771,28 @@
     <?php require_once __DIR__ . '/ventasModales/valeModal.php'; ?>
     <?php require_once __DIR__ . '/ventasModales/leerValesModal.php'; ?>
     <?php require_once __DIR__ . '/ventasModales/promosModal.php'; ?>
+    <script>
+        function ajustarAltoPantalla() {
+            const card = document.querySelector('.main-card');
+            if (!card) return;
+
+            if (window.innerWidth < 992) {
+                card.style.removeProperty('--card-h');
+                return;
+            }
+
+            const topAbsoluto = card.getBoundingClientRect().top + window.scrollY;
+            const alto = Math.max(480, window.innerHeight - topAbsoluto - 16); // 16px de margen inferior
+            card.style.setProperty('--card-h', alto + 'px');
+        }
+
+        document.addEventListener('DOMContentLoaded', ajustarAltoPantalla);
+        window.addEventListener('load', () => {
+            ajustarAltoPantalla();
+            setTimeout(ajustarAltoPantalla, 300); // por si el layout (menú/barra) termina de pintarse después
+        });
+        window.addEventListener('resize', ajustarAltoPantalla);
+    </script>
     <script>
         // =====================================================
         // UTILIDADES

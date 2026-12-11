@@ -76,13 +76,12 @@
     <?php if (function_exists('renderizarLayout'))
         renderizarLayout('Mermas'); ?>
     <div class="main-content">
-        <div class="container-fluid">
+        <div class="container-fluid velo-tema">
 
             <div class="page-header mb-3">
                 <div class="page-title">
-                    <h1><i class="fas fa-random text-primary me-2"></i>Transmutación de Productos</h1>
-                    <small class="text-body-secondary">Muchos ingredientes → un producto obtenido (receta de
-                        cocina)</small>
+                    <h1><i class="fas fa-random text-primary me-2"></i>Conversion de Productos</h1>
+                    <small class="text-body-secondary">Muchos productos → un producto obtenido </small>
                 </div>
             </div>
 
@@ -317,7 +316,6 @@
     <script>
 
         (() => {
-
             'use strict';
             const $ = jQuery;
 
@@ -336,17 +334,15 @@
             const $resultCantidad = $('#result_cantidad');
             const $resultLote = $('#result_lote');
 
-            let allProductsCache = null;
-            let productosWarnOnce = false;
             let tablaHistorial = null;
+            let productosWarnOnce = false;
+            let listoP = Promise.resolve(); // promesa de la inicialización del almacén actual
 
-            // ==========================================================
-            // 🔑 Almacén se lee SIEMPRE en el momento de la petición
-            // ==========================================================
+            // Almacén se lee SIEMPRE en el momento de la petición
             const almacenActual = () => String($almacen.val() || '');
 
             // ==========================================================
-            // AJAX con jQuery (promesa que resuelve null en error)
+            // AJAX (resuelve null en error)
             // ==========================================================
             function ajaxJSON(url, options = {}) {
                 return new Promise(resolve => {
@@ -397,45 +393,84 @@
             }
 
             // ==========================================================
-            // Productos: NO recibe almacenId, lo lee al llamar
+            // 🚀 STORE: todo se pide UNA vez por almacén y se comparte
+            // (las filas que se crean después reutilizan la misma promesa)
             // ==========================================================
-            async function cargarProductosAlmacen() {
-                const almacenId = almacenActual();
-                if (!almacenId) return [];
-                if (allProductsCache && allProductsCache.almacenId === almacenId) {
-                    return allProductsCache.data;
-                }
+            const store = { almacenId: '', productosP: null, lotesBulkP: null, lotesFallback: {} };
 
-                let data = await ajaxJSON(`${baseUrl}?action=obtenerProductos`, {
-                    data: { almacen_id: almacenId }
-                });
-                if (!Array.isArray(data)) {
-                    data = await ajaxJSON(`${mermasUrl}?action=obtenerProductosAlmacen`, {
-                        data: { almacen_id: almacenId }
-                    });
+            function ensureStore(aId) {
+                if (store.almacenId !== aId) {
+                    store.almacenId = aId;
+                    store.productosP = null;
+                    store.lotesBulkP = null;
+                    store.lotesFallback = {};
                 }
-                if (!Array.isArray(data)) {
-                    if (!productosWarnOnce) {
-                        productosWarnOnce = true;
-                        console.warn('⚠️ No se pudo cargar el catálogo de productos del almacén.');
-                    }
-                    return [];
-                }
-                if (almacenActual() !== almacenId) return []; // cambió mientras cargaba
-                allProductsCache = { almacenId, data };
-                return data;
             }
 
-            // ==========================================================
-            // Lotes: NO recibe almacenId, lo lee al llamar
-            // ==========================================================
+            function invalidarLotes() {
+                store.lotesBulkP = null;
+                store.lotesFallback = {};
+            }
+
+            // Productos del almacén
+            function getProductos() {
+                const aId = almacenActual();
+                if (!aId) return Promise.resolve([]);
+                ensureStore(aId);
+                if (!store.productosP) {
+                    store.productosP = (async () => {
+                        let data = await ajaxJSON(`${baseUrl}?action=obtenerProductos`, { data: { almacen_id: aId } });
+                        if (!Array.isArray(data)) {
+                            data = await ajaxJSON(`${mermasUrl}?action=obtenerProductosAlmacen`, { data: { almacen_id: aId } });
+                        }
+                        if (!Array.isArray(data)) {
+                            if (!productosWarnOnce) {
+                                productosWarnOnce = true;
+                                console.warn('⚠️ No se pudo cargar el catálogo de productos del almacén.');
+                            }
+                            store.productosP = null; // permitir reintento
+                            return [];
+                        }
+                        return data;
+                    })();
+                }
+                return store.productosP;
+            }
+
+            // Lotes de TODO el almacén en una sola petición (acción opcional en el backend)
+            function getLotesBulk() {
+                const aId = almacenActual();
+                if (!aId) return Promise.resolve(null);
+                ensureStore(aId);
+                if (!store.lotesBulkP) {
+                    store.lotesBulkP = ajaxJSON(`${baseUrl}?action=obtenerLotesAlmacen`, { data: { almacen_id: aId } })
+                        .then(d => {
+                            if (!Array.isArray(d)) return null; // endpoint no existe → usar fallback por producto
+                            const m = {};
+                            d.forEach(l => { (m[l.producto_id] = m[l.producto_id] || []).push(l); });
+                            return m;
+                        });
+                }
+                return store.lotesBulkP;
+            }
+
+            // Lotes de un producto (usa el bulk si existe; si no, pide por producto y cachea)
             async function cargarLotes(productoId) {
-                const almacenId = almacenActual();
-                if (!productoId || !almacenId) return [];
-                const data = await ajaxJSON(`${baseUrl}?action=obtenerLotes`, {
-                    data: { producto_id: productoId, almacen_id: almacenId }
-                });
-                return Array.isArray(data) ? data : [];
+                const aId = almacenActual();
+                if (!productoId || !aId) return [];
+
+                const bulk = await getLotesBulk();
+                if (bulk) return bulk[productoId] || [];
+
+                if (!store.lotesFallback[productoId]) {
+                    store.lotesFallback[productoId] = ajaxJSON(`${baseUrl}?action=obtenerLotes`, {
+                        data: { producto_id: productoId, almacen_id: aId }
+                    }).then(d => {
+                        if (!Array.isArray(d)) { delete store.lotesFallback[productoId]; return []; }
+                        return d;
+                    });
+                }
+                return store.lotesFallback[productoId];
             }
 
             // ==========================================================
@@ -453,8 +488,41 @@
             </tr>
         `);
                 $tbodyIng.append($tr);
-                wireIngredienteRow($tr, data);
-                return $tr;
+                return wireIngredienteRow($tr, data); // devuelve promesa (termina cuando la fila está lista)
+            }
+
+            async function cargarLotesFila($tr, opts = {}) {
+                const $prod = $tr.find('.prod-ing');
+                const $lote = $tr.find('.lote-ing');
+                const $cant = $tr.find('.cant-ing');
+                const $stk = $tr.find('.stock-ing');
+                const pid = $prod.val();
+
+                $stk.text('-');
+                $cant.removeAttr('max');
+
+                if (!pid) {
+                    setSelectOptions($lote, '<option value="">Seleccione producto...</option>');
+                    $lote.prop('disabled', true);
+                    return;
+                }
+
+                const aId = almacenActual();
+                const lotes = await cargarLotes(pid);
+                // Guardas: cambió el almacén, el producto o se eliminó la fila
+                if (almacenActual() !== aId || !$tr.closest('body').length || $prod.val() !== pid) return;
+
+                const html = '<option value="">Seleccione lote...</option>' +
+                    lotes.map(l =>
+                        `<option value="${l.id}" data-stock="${l.cantidad_actual}">${escapeHtml(l.codigo_lote)} (Disp: ${l.cantidad_actual})</option>`
+                    ).join('');
+                setSelectOptions($lote, html);
+                $lote.prop('disabled', false);
+
+                // Si viene de una receta y solo hay un lote, se selecciona solo
+                if (opts.autoUnico && lotes.length === 1) {
+                    $lote.val(String(lotes[0].id)).trigger('change');
+                }
             }
 
             async function wireIngredienteRow($tr, data) {
@@ -466,130 +534,118 @@
                 initSelect2($prod);
                 initSelect2($lote);
 
-                // Cargar productos si ya hay almacén (lee almacenActual() dentro)
-                if (almacenActual()) {
-                    const prods = await cargarProductosAlmacen();
-                    if ($tr.closest('body').length) {
-                        setSelectOptions($prod, buildProductOptions(prods));
-                    }
-                }
-
-                $prod.on('change', async function () {
-                    const pid = this.value;
-                    if (!pid) {
-                        setSelectOptions($lote, '<option value="">Seleccione producto...</option>');
-                        $lote.prop('disabled', true);
-                        $stk.text('-');
-                        return;
-                    }
-                    const almacenInicio = almacenActual();
-                    const lotes = await cargarLotes(pid); // ← almacén se lee al llamar
-                    // Guardas: el almacén cambió o la fila fue eliminada
-                    if (almacenActual() !== almacenInicio || !$tr.closest('body').length) return;
-
-                    const html = '<option value="">Seleccione lote...</option>' +
-                        lotes.map(l =>
-                            `<option value="${l.id}" data-stock="${l.cantidad_actual}">${escapeHtml(l.codigo_lote)} (Disp: ${l.cantidad_actual})</option>`
-                        ).join('');
-                    setSelectOptions($lote, html);
-                    $lote.prop('disabled', false);
-                });
+                $prod.on('change', () => cargarLotesFila($tr));
 
                 $lote.on('change', function () {
                     const stock = parseFloat(this.selectedOptions[0]?.dataset.stock || 0);
-                    $stk.text(stock.toFixed(2));
-                    $cant.attr('max', stock);
+                    $stk.text(stock ? stock.toFixed(2) : '-');
+                    if (stock) $cant.attr('max', stock); else $cant.removeAttr('max');
                 });
 
                 $tr.find('.btn-del').on('click', () => $tr.remove());
 
+                if (!almacenActual()) return;
+
+                // Comparte la misma promesa que el resto de la página (no hay peticiones duplicadas)
+                const prods = await getProductos();
+                if (!$tr.closest('body').length) return;
+                setSelectOptions($prod, buildProductOptions(prods));
+
                 if (data) {
                     if (data.producto_id) {
                         $prod.val(String(data.producto_id)).trigger('change.select2');
-                        $prod.trigger('change');
-                        setTimeout(() => {
-                            if (data.cantidad && $tr.closest('body').length) $cant.val(data.cantidad);
-                        }, 300);
-                    } else if (data.cantidad) {
-                        $cant.val(data.cantidad);
+                        await cargarLotesFila($tr, { autoUnico: !!data.auto });
                     }
+                    if (data.cantidad && $tr.closest('body').length) $cant.val(data.cantidad);
                 }
             }
 
             // ==========================================================
             // Producto resultado (único)
             // ==========================================================
-            function setupResultado() {
-                initSelect2($resultProducto);
-                initSelect2($resultLote);
-
-                $resultProducto.on('change', async function () {
-                    const pid = this.value;
-                    if (!pid) {
-                        setSelectOptions($resultLote, '<option value="0">-- Crear lote nuevo --</option>');
-                        $resultLote.prop('disabled', true);
-                        return;
-                    }
-                    const almacenInicio = almacenActual();
-                    const lotes = await cargarLotes(pid); // ← almacén se lee al llamar
-                    if (almacenActual() !== almacenInicio) return;
-
-                    const html = '<option value="0">-- Crear lote nuevo --</option>' +
-                        lotes.map(l =>
-                            `<option value="${l.id}">Sumar a: ${escapeHtml(l.codigo_lote)} (Disp: ${l.cantidad_actual})</option>`
-                        ).join('');
-                    setSelectOptions($resultLote, html);
-                    $resultLote.prop('disabled', false);
-                });
-            }
-
-            // ==========================================================
-            // Cambio de almacén
-            // ==========================================================
-            async function onAlmacenChange() {
-                const aId = almacenActual();
-                allProductsCache = null;
-
-                if (!aId) {
-                    $tbodyIng.empty();
-                    setSelectOptions($resultProducto, '<option value="">Seleccione almacén primero...</option>');
-                    $resultProducto.prop('disabled', true).val('');
-                    $resultCantidad.val('');
+            async function cargarLotesResultado() {
+                const pid = $resultProducto.val();
+                if (!pid) {
                     setSelectOptions($resultLote, '<option value="0">-- Crear lote nuevo --</option>');
                     $resultLote.prop('disabled', true);
                     return;
                 }
+                const aId = almacenActual();
+                const lotes = await cargarLotes(pid);
+                if (almacenActual() !== aId || $resultProducto.val() !== pid) return;
 
-                $resultProducto.prop('disabled', false);
+                const html = '<option value="0">-- Crear lote nuevo --</option>' +
+                    lotes.map(l =>
+                        `<option value="${l.id}">Sumar a: ${escapeHtml(l.codigo_lote)} (Disp: ${l.cantidad_actual})</option>`
+                    ).join('');
+                setSelectOptions($resultLote, html);
+                $resultLote.prop('disabled', false);
+            }
 
-                const prods = await cargarProductosAlmacen();
-                if (almacenActual() !== aId) return; // cambió mientras cargaba
-
-                if (!prods.length) {
-                    alert('⚠️ No se pudieron cargar los productos del almacén.');
-                }
-                setSelectOptions($resultProducto, buildProductOptions(prods));
-                $resultProducto.prop('disabled', false);
-
-                $tbodyIng.empty();
-                addIngrediente();
-
-                await cargarListaRecetas(); // ← sin argumentos
+            function setupResultado() {
+                initSelect2($resultProducto);
+                initSelect2($resultLote);
+                $resultProducto.on('change', cargarLotesResultado);
             }
 
             // ==========================================================
-            // Recetas: NO recibe almacenId, lo lee al llamar
+            // Inicialización de almacén (al cargar la página y al cambiarlo)
+            // Lanza TODO en paralelo: productos + lotes + recetas
+            // ==========================================================
+            function iniciarAlmacen(limpiar) {
+                listoP = (async () => {
+                    const aId = almacenActual();
+
+                    if (!aId) {
+                        $tbodyIng.empty();
+                        setSelectOptions($resultProducto, '<option value="">Seleccione almacén primero...</option>');
+                        $resultProducto.prop('disabled', true).val('');
+                        $resultCantidad.val('');
+                        setSelectOptions($resultLote, '<option value="0">-- Crear lote nuevo --</option>');
+                        $resultLote.prop('disabled', true);
+                        $recetaSelect.html('<option value="">-- Cargar plantilla guardada --</option>');
+                        $btnCargarReceta.prop('disabled', true);
+                        return;
+                    }
+
+                    if (limpiar) {
+                        $tbodyIng.empty();
+                        $resultCantidad.val('');
+                        setSelectOptions($resultLote, '<option value="0">-- Crear lote nuevo --</option>');
+                        $resultLote.prop('disabled', true);
+                    }
+                    $resultProducto.prop('disabled', false);
+
+                    // 🚀 Todo en paralelo
+                    const pProductos = getProductos();
+                    getLotesBulk();                         // calienta la caché de lotes
+                    const pRecetas = cargarListaRecetas();
+
+                    if (limpiar) addIngrediente();          // fila lista para trabajar
+
+                    const prods = await pProductos;
+                    if (almacenActual() !== aId) return;
+
+                    if (!prods.length) alert('⚠️ No se pudieron cargar los productos del almacén.');
+                    setSelectOptions($resultProducto, buildProductOptions(prods));
+                    $resultProducto.prop('disabled', false);
+
+                    await pRecetas;
+                })().catch(e => console.error('iniciarAlmacen:', e));
+                return listoP;
+            }
+
+            // ==========================================================
+            // Recetas
             // ==========================================================
             async function cargarListaRecetas() {
-                const almacenId = $('#trans_almacen').val();
+                const aId = almacenActual();
                 $recetaSelect.html('<option value="">-- Cargar plantilla guardada --</option>');
                 $btnCargarReceta.prop('disabled', true);
-                if (!almacenId) return;
+                if (!aId) return;
 
-                const recetas = await ajaxJSON(`${baseUrl}?action=obtenerRecetas`, {
-                    data: { almacen_id: almacenId }
-                });
-                if (almacenActual() !== almacenId) return;
+                const recetas = await ajaxJSON(`${baseUrl}?action=obtenerRecetas`, { data: { almacen_id: aId } });
+                if (almacenActual() !== aId) return;
                 if (Array.isArray(recetas)) {
                     recetas.forEach(r => $recetaSelect.append(new Option(r.nombre, r.id)));
                 }
@@ -603,9 +659,10 @@
                 const id = $recetaSelect.val();
                 if (!id) return;
 
-                const almacenInicio = almacenActual();
+                await listoP; // asegura que productos ya estén cargados
+                const aId = almacenActual();
                 const data = await ajaxJSON(`${baseUrl}?action=obtenerReceta`, { data: { id } });
-                if (almacenActual() !== almacenInicio) return;
+                if (almacenActual() !== aId) return;
 
                 if (!data || !Array.isArray(data.items) || !data.items.length) {
                     alert('No se pudo cargar la receta.');
@@ -620,17 +677,19 @@
                 setSelectOptions($resultLote, '<option value="0">-- Crear lote nuevo --</option>');
                 $resultLote.prop('disabled', true);
 
+                const pendientes = [];
                 for (const it of data.items) {
                     const cant = (parseFloat(it.cantidad || 0) * mult).toFixed(2);
                     if (it.tipo === 'entrada') {
-                        addIngrediente({ producto_id: it.producto_id, cantidad: cant });
+                        pendientes.push(addIngrediente({ producto_id: it.producto_id, cantidad: cant, auto: true }));
                     } else if (it.tipo === 'salida') {
                         $resultProducto.val(String(it.producto_id)).trigger('change.select2');
-                        $resultProducto.trigger('change');
                         $resultCantidad.val(cant);
+                        pendientes.push(cargarLotesResultado());
                     }
                 }
                 if (!$tbodyIng.children().length) addIngrediente();
+                await Promise.all(pendientes);
             });
 
             // ==========================================================
@@ -676,7 +735,7 @@
                         type: 'POST',
                         data: {
                             action: 'guardar',
-                            almacen_id: almacenActual(), // ← leído AHORA
+                            almacen_id: almacenActual(),
                             receta_id: $recetaSelect.val() || 0,
                             multiplicador: $multiplicador.val() || 1,
                             observaciones: $('#trans_obs').val() || '',
@@ -721,7 +780,7 @@
                     type: 'POST',
                     data: {
                         action: 'guardarReceta',
-                        almacen_id: almacenActual(), // ← leído AHORA
+                        almacen_id: almacenActual(),
                         nombre: $recetaNombre.val().trim(),
                         notas: '',
                         items: JSON.stringify(items)
@@ -731,7 +790,7 @@
                 if (res.status === 'success') {
                     alert(res.message);
                     $recetaNombre.val('');
-                    await cargarListaRecetas(); // ← sin argumentos
+                    await cargarListaRecetas();
                 } else {
                     alert('❌ ' + (res.message || 'Error.'));
                 }
@@ -789,8 +848,8 @@
                         {
                             data: 'id', orderable: false, render: id =>
                                 `<button class="btn btn-sm btn-outline-danger btn-revertir" data-id="${id}" title="Revertir">
-                        <i class="fas fa-undo"></i>
-                    </button>`
+                            <i class="fas fa-undo"></i>
+                        </button>`
                         }
                     ],
                     order: [[0, 'desc']],
@@ -830,6 +889,7 @@
                 if (!j) return alert('Error de conexión.');
                 if (j.status === 'success') {
                     alert(j.message);
+                    invalidarLotes(); // el stock cambió
                     tablaHistorial?.ajax.reload(null, false);
                 } else {
                     alert('❌ ' + (j.message || 'Error.'));
@@ -839,24 +899,28 @@
             // ============ Botón añadir ingrediente ============
             $('#btnAddIngrediente').on('click', () => addIngrediente());
 
-            // ============ Almacén change ============
-            $almacen.on('change', () => {
-                onAlmacenChange().catch(e => console.error('onAlmacenChange:', e));
-            });
+            // ============ Cambio manual de almacén (solo si hay más de uno) ============
+            $almacen.on('change', () => iniciarAlmacen(true));
 
-            // ============ Arranque ============
+            // ==========================================================
+            // 🚀 ARRANQUE: no espera ningún evento del select
+            // ==========================================================
             $(function () {
                 initSelect2($almacen);
                 setupResultado();
-                cargarListaRecetas();
                 initHistorialTable();
 
+                // 1. Fijar el almacén ya (si solo hay uno, o si ya viene seleccionado)
                 const opts = $almacen.find('option[value!=""]');
-                if (opts.length === 1) {
-                    $almacen.val(opts.eq(0).val()).trigger('change');
-                } else {
-                    addIngrediente();
+                if (!$almacen.val() && opts.length === 1) {
+                    $almacen.val(opts.eq(0).val()).trigger('change.select2'); // solo refresca el select2, no dispara nuestro handler
                 }
+
+                // 2. Fila lista desde el primer instante
+                addIngrediente();
+
+                // 3. Disparar en paralelo productos + lotes + recetas
+                iniciarAlmacen(false);
             });
         })();
     </script>

@@ -63,6 +63,7 @@
             background: linear-gradient(135deg, #2a5e17 0%, #02862e 100%);
             color: #ffffff;
             padding: 1.5rem 2rem;
+            flex-shrink: 0;
         }
 
         .card-filter-box {
@@ -119,6 +120,86 @@
         .fixed-top {
             z-index: 1050;
         }
+
+        /* ==========================================================
+           TABLA QUE ESCALA AL ALTO DE LA PANTALLA (con scroll interno)
+           ========================================================== */
+
+        /* La cabecera de la tabla se queda fija al hacer scroll */
+        .tabla-scroll {
+            overflow: auto;
+        }
+
+        .tabla-scroll thead th {
+            position: sticky;
+            top: 0;
+            z-index: 2;
+            background: var(--card-bg);
+        }
+
+        /* Escritorio: la tarjeta ocupa la pantalla y la tabla se estira */
+        @media (min-width: 992px) {
+            body {
+                padding-bottom: 0;
+            }
+
+            .main-card {
+                height: var(--card-h, calc(100dvh - 90px));
+                /* el JS lo ajusta con precisión */
+                display: flex;
+                flex-direction: column;
+            }
+
+            #formEditarSolicitud {
+                flex: 1;
+                min-height: 0;
+                display: flex;
+                flex-direction: column;
+            }
+
+            .body-area {
+                flex: 1;
+                min-height: 0;
+                display: flex;
+                flex-direction: column;
+            }
+
+            .body-area>.row {
+                flex: 1;
+                min-height: 0;
+            }
+
+            .col-izq {
+                display: flex;
+                flex-direction: column;
+                min-height: 0;
+            }
+
+            .col-der {
+                min-height: 0;
+                overflow-y: auto;
+            }
+
+            .card-tabla {
+                flex: 1;
+                min-height: 0;
+                display: flex;
+                flex-direction: column;
+            }
+
+            .tabla-scroll {
+                flex: 1;
+                min-height: 0;
+            }
+        }
+
+        /* Móvil / tablet: altura razonable con scroll propio */
+        @media (max-width: 991.98px) {
+            .tabla-scroll {
+                min-height: 260px;
+                max-height: 60vh;
+            }
+        }
     </style>
 </head>
 
@@ -141,12 +222,12 @@
                     </button>
                 </div>
 
-                <div class="p-4">
-                    <div class="row g-4">
+                <div class="p-4 body-area">
+                    <div class="row gx-4 gy-4 gy-lg-0">
                         <!-- COLUMNA IZQUIERDA -->
-                        <div class="col-lg-9">
+                        <div class="col-lg-9 col-izq">
                             <!-- Añadir Producto -->
-                            <div class="card-filter-box p-4 mb-4 shadow-sm rounded-4">
+                            <div class="card-filter-box p-4 mb-4 shadow-sm rounded-4 flex-shrink-0">
                                 <label class="form-label text-body-secondary fw-semibold small mb-1">
                                     <i class="bi bi-search me-1 text-primary"></i> Añadir Producto a Lista
                                 </label>
@@ -164,8 +245,8 @@
                             </div>
 
                             <!-- Tabla de Artículos -->
-                            <div class="card shadow-sm rounded-4 overflow-hidden mb-4">
-                                <div class="table-responsive" style="min-height:300px !important; max-height: 340px;">
+                            <div class="card shadow-sm rounded-4 overflow-hidden mb-4 card-tabla">
+                                <div class="table-responsive tabla-scroll">
                                     <table class="table table-hover  table-striped align-middle mb-0"
                                         id="tablaDetalleEditar">
                                         <thead class="border-bottom">
@@ -195,7 +276,7 @@
                             </div>
 
                             <!-- Observaciones (sin pagos) -->
-                            <div class="card shadow-sm rounded-4 p-4">
+                            <div class="card shadow-sm rounded-4 p-4 flex-shrink-0">
                                 <h6 class="fw-bold d-flex align-items-center">
                                     <i class="bi bi-chat-left-text text-primary me-2"></i> Observaciones
                                 </h6>
@@ -210,7 +291,7 @@
                         </div>
 
                         <!-- SIDEBAR DERECHO -->
-                        <div class="col-lg-3 d-flex flex-column gap-4">
+                        <div class="col-lg-3 d-flex flex-column gap-4 col-der">
                             <!-- Datos de la Venta -->
                             <div class="card shadow-sm rounded-4 p-4">
                                 <h6 class="fw-bold mb-3 d-flex align-items-center">
@@ -312,6 +393,9 @@
         </div>
     </div>
 
+    <!-- Ajuste de alto: la tarjeta ocupa el 100% de la pantalla y la tabla se estira -->
+
+
     <script src="https://code.jquery.com/jquery-3.7.0.js"></script>
     <script src="https://cdn.datatables.net/1.13.6/js/jquery.dataTables.min.js"></script>
     <script src="https://cdn.datatables.net/1.13.6/js/dataTables.bootstrap5.min.js"></script>
@@ -324,6 +408,28 @@
     <?php require_once __DIR__ . '/ventasModales/valeModal.php'; ?>
     <?php require_once __DIR__ . '/ventasModales/leerValesModal.php'; ?>
     <?php require_once __DIR__ . '/ventasModales/promosModal.php'; ?>
+    <script>
+        function ajustarAltoPantalla() {
+            const card = document.querySelector('.main-card');
+            if (!card) return;
+
+            if (window.innerWidth < 992) {
+                card.style.removeProperty('--card-h');
+                return;
+            }
+
+            const topAbsoluto = card.getBoundingClientRect().top + window.scrollY;
+            const alto = Math.max(480, window.innerHeight - topAbsoluto - 16); // 16px de margen inferior
+            card.style.setProperty('--card-h', alto + 'px');
+        }
+
+        document.addEventListener('DOMContentLoaded', ajustarAltoPantalla);
+        window.addEventListener('load', () => {
+            ajustarAltoPantalla();
+            setTimeout(ajustarAltoPantalla, 300); // por si el layout (menú/barra) termina de pintarse después
+        });
+        window.addEventListener('resize', ajustarAltoPantalla);
+    </script>
     <script>
         function enfocarBuscadorProducto(intentos = 0) {
             const $buscador = $('#buscadorProductosEditar');

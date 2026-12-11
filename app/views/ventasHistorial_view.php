@@ -284,6 +284,7 @@
     <?php require_once __DIR__ . '/ventasHistorialModales/modalSolicitudCancelacion.php'; ?>
     <?php require_once __DIR__ . '/ventasHistorialModales/verDetalleModal.php'; ?>
     <?php require_once __DIR__ . '/entregasComponets/modalEntregaVentas.php'; ?>
+    <?php require_once __DIR__ . '/cotizacionesModales/agregarPoductoModal.php'; ?>
 
     <script>
         let modalCancelarVenta;
