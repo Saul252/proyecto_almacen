@@ -1,7 +1,7 @@
 <style>
     /* ============================================================
-       FIX SCROLL EN iOS: el form queda entre modal-content y modal-body,
-       por eso se vuelve columna flex y solo el body hace scroll
+       BASE (escritorio): el <form> entre modal-content y modal-body
+       se vuelve columna flex y solo el body scrollea.
     ============================================================ */
     #modalGasto .modal-content {
         overflow: hidden;
@@ -12,15 +12,20 @@
         flex-direction: column;
         min-height: 0;
         max-height: calc(100vh - 1rem);
-        /* respaldo para navegadores viejos */
         max-height: calc(100dvh - 1rem);
-        /* iOS: alto real visible (barra de Safari) */
     }
 
     #modalGasto .modal-body {
         overflow-y: auto;
         -webkit-overflow-scrolling: touch;
         overscroll-behavior: contain;
+        flex: 1 1 auto;
+        min-height: 0;
+    }
+
+    #modalGasto .modal-header,
+    #modalGasto .modal-footer {
+        flex-shrink: 0;
     }
 
     /* iOS hace zoom al enfocar campos con letra menor a 16px */
@@ -31,10 +36,55 @@
             font-size: 16px;
         }
     }
+
+    /* ============================================================
+       MÓVIL: modal a pantalla completa (100dvh), sin márgenes,
+       con scroll SOLO dentro del modal-body.
+    ============================================================ */
+    @media (max-width: 767.98px) {
+        #modalGasto .modal-dialog {
+            max-width: 100vw;
+            width: 100vw;
+            margin: 0;
+            height: 100vh;
+            height: 100dvh;
+        }
+
+        #modalGasto .modal-content {
+            height: 100%;
+            border-radius: 0 !important;
+        }
+
+        #modalGasto .modal-content form {
+            height: 100%;
+            max-height: 100vh;
+            max-height: 100dvh;
+        }
+
+        #modalGasto .modal-header {
+            border-radius: 0 !important;
+            position: sticky;
+            top: 0;
+            z-index: 2;
+        }
+
+        #modalGasto .modal-footer {
+            position: sticky;
+            bottom: 0;
+            z-index: 2;
+            background: var(--bs-body-bg, #fff);
+        }
+
+        #modalGasto .modal-body {
+            padding-bottom: 1rem;
+        }
+    }
 </style>
 
+<!-- ============================================================
+     MODAL PRINCIPAL DE GASTO
+============================================================ -->
 <div class="modal fade" id="modalGasto" tabindex="-1" aria-hidden="true">
-    <!-- modal-dialog-scrollable: encabezado y pie fijos, el cuerpo hace scroll -->
     <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
         <div class="modal-content shadow-lg" style="border-radius: 22px;">
             <form id="formNuevoGasto" enctype="multipart/form-data">
@@ -51,7 +101,6 @@
                         </div>
                         <div class="col-md-8">
                             <label class="form-label small fw-bold">Almacén Destino</label>
-                            <!-- Un solo atributo style (antes había dos y el segundo se ignoraba) -->
                             <select name="almacen_id" id="almacen_guardar_gasto"
                                 class="form-select border border-subtle"
                                 style="border-radius: 12px;<?= ($_SESSION['rol_id'] != 1) ? ' pointer-events: none;' : '' ?>"
@@ -72,20 +121,15 @@
                                     required>
                                     <option value="">Seleccione categoría...</option>
                                 </select>
-                                <!-- <button type="button" class="btn btn-primary" style="border-radius: 0 12px 12px 0;" onclick="abrirModalNuevaCategoria()">
-                                    <i class="bi bi-plus-lg"></i>
-                                </button> -->
                             </div>
                         </div>
 
                         <div class="col-md-6">
                             <label class="form-label small fw-bold">Escriba el Proveedor ó elija uno</label>
-
                             <div class="input-group">
                                 <input type="text" id="beneficiario" name="beneficiario"
                                     class="form-control border border-subtle" style="border-radius: 12px;"
                                     placeholder="Ej: CFE, Gasolinera..." required>
-
                                 <select class="form-select" id="select-proveedor" name="proveedor_id"
                                     onchange="actualizar()">
                                     <option value="">Seleccione...</option>
@@ -179,6 +223,9 @@
     </div>
 </div>
 
+<!-- ============================================================
+     MODAL NUEVA CATEGORÍA
+============================================================ -->
 <div class="modal fade" id="modalNuevaCategoriaGasto" tabindex="-1" aria-hidden="true"
     style="background: rgba(0,0,0,0.4);">
     <div class="modal-dialog modal-sm modal-dialog-centered">
@@ -193,7 +240,6 @@
                     <input type="text" id="nuevo_nombre_cat" class="form-control border border-subtle"
                         style="border-radius: 10px;" placeholder="Ej: Servicios">
                 </div>
-
             </div>
             <div class="modal-footer pt-0">
                 <button type="button" class="btn btn-primary w-100 fw-bold" onclick="guardarNuevaCategoria()"
@@ -203,12 +249,17 @@
     </div>
 </div>
 
+<!-- ============================================================
+     SCRIPT PRINCIPAL
+============================================================ -->
 <script>
-
+    // ============================================================
+    // PROVEEDORES
+    // ============================================================
     cargarProveedoresSelect();
     async function cargarProveedoresSelect() {
         const select = document.getElementById('select-proveedor');
-        if (!select) return; // Seguridad por si el select no está en la vista actual
+        if (!select) return;
 
         try {
             const url = '/myvet/app/controllers/egresosController.php?action=obtenerProveedores';
@@ -219,26 +270,25 @@
             const resultado = await respuesta.json();
 
             if (resultado.success && Array.isArray(resultado.data)) {
-
                 resultado.data.forEach(proveedor => {
                     const opcion = document.createElement('option');
                     opcion.value = proveedor.nombre_comercial;
                     opcion.textContent = `${proveedor.nombre_comercial}`;
                     select.appendChild(opcion);
                 });
-
             } else {
-                select.innerHTML = '<option value="">No se pudieron cargar los proveedores </option>';
+                select.innerHTML = '<option value="">No se pudieron cargar los proveedores</option>';
                 console.error('El backend no devolvió success:true o la estructura cambió');
             }
-
         } catch (error) {
             select.innerHTML = '<option value="">Error al cargar la lista</option>';
-            console.error('Error al ejecutar cargarproveedores Select:', error);
+            console.error('Error al ejecutar cargarProveedoresSelect:', error);
         }
     }
 
-    // VARIABLES GLOBALES (FUERA del DOMContentLoaded)
+    // ============================================================
+    // VARIABLES GLOBALES
+    // ============================================================
     const modalGastoEl = document.getElementById('modalGasto');
     const formGasto = document.getElementById('formNuevoGasto');
 
@@ -280,16 +330,16 @@
         });
     });
 
-    // FIX SCROLL iOS / MODALES APILADOS:
-    // al cerrar un modal apilado (ej. "Nueva Categoría" o "Nuevo Proveedor") Bootstrap quita
-    // 'modal-open' del body aunque el modal de abajo siga abierto, y el scroll queda bloqueado.
+    // FIX SCROLL iOS / MODALES APILADOS
     document.addEventListener('hidden.bs.modal', function () {
         if (document.querySelector('.modal.show')) {
             document.body.classList.add('modal-open');
         }
     });
 
-    // ==================== FUNCIONES (GLOBALES) ====================
+    // ============================================================
+    // CATEGORÍAS
+    // ============================================================
     function cargarCategorias() {
         console.log('📂 Categorías...');
         fetch('/myvet/app/controllers/egresosController.php?action=get_categorias_egresos')
@@ -314,8 +364,10 @@
             });
     }
 
+    // ============================================================
+    // FOLIO
+    // ============================================================
     function cargarFolio() {
-        // CORREGIDO: antes se mandaba el elemento <select> (llegaba "[object HTMLSelectElement]"); ahora su valor
         const almacen = document.getElementById("almacen_guardar_gasto")?.value || '';
         console.log('📄 Folio...');
         fetch(`/myvet/app/controllers/egresosController.php?action=getSiguienteFolioGasto&almacen=${encodeURIComponent(almacen)}`)
@@ -332,23 +384,31 @@
             })
             .catch(err => {
                 console.error('❌ Folio:', err);
-                document.getElementById('folio_gasto').value = 'ERR-' + Date.now();
+                const input = document.getElementById('folio_gasto');
+                if (input) input.value = 'ERR-' + Date.now();
             });
     }
 
+    // ============================================================
+    // RESET BOTÓN GUARDAR
+    // ============================================================
     function resetearBotonGuardarGasto() {
         const btn = formGasto?.querySelector('button[type="submit"]');
         if (!btn) return;
         btn.disabled = false;
-        btn.innerHTML = btn.dataset.originalHtml || 'Guardar Gasto';
+        const txt = btn.dataset.originalHtml;
+        btn.innerHTML = (txt && !txt.includes('spinner-border'))
+            ? txt
+            : '<i class="bi bi-check2-circle me-1"></i>Guardar Gasto';
     }
 
+    // ============================================================
+    // GUARDAR GASTO
+    // ============================================================
     function guardarGasto() {
-        // 1. Obtener los elementos de forma segura
         const inputTotal = document.getElementById('inputTotalGasto');
         const selectCat = document.getElementById('select_categoria_gasto');
 
-        // 2. Validaciones previas
         if (!selectCat || !selectCat.value) {
             return mostrarError('Por favor, seleccione una categoría');
         }
@@ -358,15 +418,12 @@
             return mostrarError('El total del gasto debe ser mayor a 0');
         }
 
-        // 3. Preparar el envío
         const formData = new FormData(formGasto);
-
         console.log('ID Categoría detectado:', formData.get('categoria_id'));
 
         const btn = formGasto.querySelector('button[type="submit"]');
         const textoOriginal = btn.dataset.originalHtml || btn.innerHTML;
         btn.dataset.originalHtml = textoOriginal;
-
         btn.disabled = true;
         btn.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span>Guardando...';
 
@@ -380,33 +437,40 @@
             })
             .then(data => {
                 if (data.success) {
-                    Swal.fire({
+                    // 🔑 Reset del botón EN CUANTO sabemos que hubo éxito
+                    resetearBotonGuardarGasto();
+
+                    return Swal.fire({
                         icon: 'success',
                         title: '¡Guardado!',
                         text: data.message,
                         timer: 1500,
                         showConfirmButton: false
                     }).then(() => {
-                        const inst = bootstrap.Modal.getInstance(modalGastoEl);
-                        console.log(data.id);
-                        if (inst) inst.hide();
+                        // 🔑 getOrCreateInstance: nunca devuelve null
+                        const inst = bootstrap.Modal.getOrCreateInstance(modalGastoEl);
+                        inst.hide();
 
-                        gastoDetalle_cargarVista('gasto', data.id);
+                        if (typeof gastoDetalle_cargarVista === 'function') {
+                            gastoDetalle_cargarVista('gasto', data.id);
+                        }
                     });
-                } else {
-                    throw new Error(data.message || 'Error al procesar el gasto');
                 }
+                throw new Error(data.message || 'Error al procesar el gasto');
             })
             .catch(err => {
                 console.error('❌ Error en guardado:', err);
                 mostrarError(err.message);
             })
             .finally(() => {
-                // Se restaura siempre; antes quedaba deshabilitado tras un guardado exitoso
+                // Doble seguridad
                 resetearBotonGuardarGasto();
             });
     }
 
+    // ============================================================
+    // TABLA CONCEPTOS
+    // ============================================================
     function limpiarTabla() {
         document.querySelectorAll('#tablaConceptosGasto tbody tr:not(:first-child)')
             .forEach(f => f.remove());
@@ -416,6 +480,7 @@
             primera.querySelector('input[name="desc[]"]').value = '';
             primera.querySelector('.cant').value = '1';
             primera.querySelector('.precio').value = '0.00';
+            primera.querySelector('.subtotal_fila').textContent = '$0.00';
         }
     }
 
@@ -431,26 +496,8 @@
 
         const txtTotal = document.getElementById('txtTotalGasto');
         const inputTotal = document.getElementById('inputTotalGasto');
-        txtTotal.textContent = '$' + total.toLocaleString('es-MX', { minimumFractionDigits: 2 });
-        inputTotal.value = total;
-    }
-
-    function mostrarError(msg) {
-        Swal.fire({
-            icon: 'error',
-            title: 'Oops!',
-            text: msg,
-            toast: true,
-            position: 'top-end'
-        });
-    }
-
-    // getOrCreateInstance evita crear una instancia nueva en cada apertura
-    // (instancias duplicadas pueden dejar el body bloqueado)
-    function abrirModalGasto() {
-        if (modalGastoEl) {
-            bootstrap.Modal.getOrCreateInstance(modalGastoEl).show();
-        }
+        if (txtTotal) txtTotal.textContent = '$' + total.toLocaleString('es-MX', { minimumFractionDigits: 2 });
+        if (inputTotal) inputTotal.value = total;
     }
 
     function agregarFilaGasto() {
@@ -468,19 +515,33 @@
         calcularGasto();
     }
 
-    // ==================== FUNCIONES DE CATEGORÍA ====================
+    // ============================================================
+    // MODAL GASTO
+    // ============================================================
+    function mostrarError(msg) {
+        Swal.fire({
+            icon: 'error',
+            title: 'Oops!',
+            text: msg,
+            toast: true,
+            position: 'top-end'
+        });
+    }
 
-    /**
-     * Abre el modal pequeño para registrar una nueva categoría de gasto
-     */
+    function abrirModalGasto() {
+        if (modalGastoEl) {
+            bootstrap.Modal.getOrCreateInstance(modalGastoEl).show();
+        }
+    }
+
+    // ============================================================
+    // CATEGORÍA (MODAL CHICO)
+    // ============================================================
     function abrirModalNuevaCategoria() {
         const el = document.getElementById('modalNuevaCategoriaGasto');
         bootstrap.Modal.getOrCreateInstance(el).show();
     }
 
-    /**
-     * Envía la nueva categoría al controlador y actualiza el select principal
-     */
     function guardarNuevaCategoria() {
         const nombreInput = document.getElementById('nuevo_nombre_cat');
         const nombre = nombreInput.value.trim();
@@ -522,19 +583,15 @@
                         showConfirmButton: false
                     });
 
-                    // 1. Limpiar campos
                     nombreInput.value = '';
                     const descInput = document.getElementById('nuevo_desc_cat');
                     if (descInput) descInput.value = '';
 
-                    // 2. Cerrar el modal de categoría
                     const modalEl = document.getElementById('modalNuevaCategoriaGasto');
                     const modalInst = bootstrap.Modal.getInstance(modalEl);
                     if (modalInst) modalInst.hide();
 
-                    // 3. Actualizar el select principal de Gastos
                     cargarCategorias();
-
                 } else {
                     throw new Error(data.message || 'Error al guardar');
                 }
@@ -554,11 +611,16 @@
             });
     }
 </script>
+
+<!-- ============================================================
+     MAYÚSCULAS EN TIEMPO REAL
+============================================================ -->
 <script>
-    // Mayúsculas en tiempo real. Delegado: también aplica a los conceptos agregados después
     document.addEventListener('input', function (e) {
         if (e.target.matches('input[type="text"], textarea')) {
+            const pos = e.target.selectionStart;
             e.target.value = e.target.value.toUpperCase();
+            e.target.setSelectionRange(pos, pos);
         }
     });
 </script>

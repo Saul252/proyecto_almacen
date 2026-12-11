@@ -7,14 +7,18 @@ const ES_ADMIN = <?= ($_SESSION['rol_id'] == 1) ? 'true' : 'false' ?>;
 
 <style>
     /* ============================================================
-       FIX SCROLL iOS
-       El <form> está entre .modal-content y .modal-body, lo que rompe el
-       scroll interno de modal-dialog-scrollable. Se hace columna flex para
-       que solo el cuerpo haga scroll y el header/footer queden fijos.
+       FIX SCROLL iOS (BASE / ESCRITORIO)
+       El <form> está entre .modal-content y .modal-body, lo que
+       rompe modal-dialog-scrollable. Se hace columna flex para
+       que solo el cuerpo haga scroll y header/footer queden fijos.
     ============================================================ */
+    #modalNuevaCompra .modal-content {
+        overflow: hidden;
+    }
+
     #modalNuevaCompra .modal-dialog-scrollable {
-        height: calc(100vh - 1rem);     /* respaldo */
-        height: calc(100dvh - 1rem);    /* iOS: alto real visible (barra de Safari) */
+        height: calc(100vh - 1rem);   /* respaldo */
+        height: calc(100dvh - 1rem);  /* iOS: alto real visible */
     }
 
     @media (min-width: 576px) {
@@ -40,13 +44,68 @@ const ES_ADMIN = <?= ($_SESSION['rol_id'] == 1) ? 'true' : 'false' ?>;
         overscroll-behavior: contain;
     }
 
+    #modalNuevaCompra .modal-header,
+    #modalNuevaCompra .modal-footer {
+        flex-shrink: 0;
+    }
+
     /* iOS hace zoom al enfocar campos con letra menor a 16px */
     @media (max-width: 767.98px) {
-
         #modalNuevaCompra .form-control,
         #modalNuevaCompra .form-select,
         .select2-container--bootstrap-5 .select2-search__field {
             font-size: 16px;
+        }
+    }
+
+    /* ============================================================
+       MÓVIL: modal a pantalla completa (100dvh), sin márgenes,
+       header/footer sticky, scroll SOLO en modal-body.
+    ============================================================ */
+    @media (max-width: 767.98px) {
+        #modalNuevaCompra .modal-dialog,
+        #modalNuevaCompra .modal-dialog-scrollable {
+            max-width: 100vw;
+            width: 100vw;
+            margin: 0;
+            height: 100vh;
+            height: 100dvh;
+        }
+
+        #modalNuevaCompra .modal-content {
+            height: 100%;
+            border-radius: 0 !important;
+        }
+
+        #modalNuevaCompra .modal-content form {
+            height: 100%;
+            max-height: 100vh;
+            max-height: 100dvh;
+        }
+
+        #modalNuevaCompra .modal-header {
+            border-radius: 0 !important;
+            position: sticky;
+            top: 0;
+            z-index: 2;
+        }
+
+        #modalNuevaCompra .modal-footer {
+            position: sticky;
+            bottom: 0;
+            z-index: 2;
+            background: var(--bs-body-bg, #fff);
+        }
+
+        /* Un poco de respiro al final del scroll */
+        #modalNuevaCompra .modal-body {
+            padding-bottom: 1rem;
+        }
+
+        /* Las cards de items no deben romper el ancho en pantalla chica */
+        #modalNuevaCompra .item-compra .row > [class*="col-"] {
+            flex: 0 0 100%;
+            max-width: 100%;
         }
     }
 
