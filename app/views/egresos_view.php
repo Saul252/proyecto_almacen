@@ -447,11 +447,12 @@
                                 <th class="ps-4 py-3 fw-bold text-uppercase"
                                     style="font-size: 0.75rem; letter-spacing: 0.5px;">ID</th>
                                 <th class="py-3 fw-bold text-uppercase"
+                                    style="font-size: 0.75rem; letter-spacing: 0.5px;">RECEPCION</th>
+                                <th class="py-3 fw-bold text-uppercase"
                                     style="font-size: 0.75rem; letter-spacing: 0.5px;">Almacén</th>
                                 <th class="py-3 fw-bold text-uppercase"
                                     style="font-size: 0.75rem; letter-spacing: 0.5px;">Fecha</th>
-                                <th class="py-3 fw-bold text-uppercase"
-                                    style="font-size: 0.75rem; letter-spacing: 0.5px;">Folio</th>
+
                                 <th class="py-3 fw-bold text-uppercase"
                                     style="font-size: 0.75rem; letter-spacing: 0.5px;">Tipo</th>
                                 <th class="py-3 fw-bold text-uppercase"
@@ -480,7 +481,11 @@
                                             <span
                                                 class=" border border-subtle card-title-text border fw-medium">#<?= $e['id'] ?></span>
                                         </td>
-
+                                        <td>
+                                            <span class="fw-bold card-title-text" style="letter-spacing: -0.3px;">
+                                                <?= ($e['tipo'] == 'compra' ? 'FC-' : ($e['tipo'] == 'gasto' ? 'FG-' : 'PD-')) . $e['folio'] ?>
+                                            </span>
+                                        </td>
                                         <td>
                                             <div class="d-flex align-items-center">
                                                 <div class="rounded-circle bg-danger bg-opacity-10 d-flex align-items-center justify-content-center me-2"
@@ -496,11 +501,7 @@
                                             <?= date('d/m/Y', strtotime($e['fecha'])) ?>
                                         </td>
 
-                                        <td>
-                                            <span class="fw-bold card-title-text" style="letter-spacing: -0.3px;">
-                                                <?= ($e['tipo'] == 'compra' ? 'FC-' : ($e['tipo'] == 'gasto' ? 'FG-' : 'PD-')) . $e['folio'] ?>
-                                            </span>
-                                        </td>
+
 
                                         <td>
                                             <?php
