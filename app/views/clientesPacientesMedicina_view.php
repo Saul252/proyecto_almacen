@@ -133,7 +133,7 @@ $almacen_usuario = intval($_SESSION['almacen_id'] ?? 0); // 0 = Admin global
 
         .main-content {
             padding: 40px 24px;
-            max-width: 1600px;
+
             margin: 0 auto;
         }
 
@@ -609,7 +609,7 @@ $almacen_usuario = intval($_SESSION['almacen_id'] ?? 0); // 0 = Admin global
         let clientesCache = [];
 
         // Escapado seguro para HTML (previene XSS)
-        const esc = (s) => $('<div>').text(s ?? '').html();
+        const escCliente = (s) => $('<div>').text(s ?? '').html();
 
         // =========================================================
         // TOGGLE TEMA
@@ -632,8 +632,8 @@ $almacen_usuario = intval($_SESSION['almacen_id'] ?? 0); // 0 = Admin global
         // RENDER DE CADA FILA
         // =========================================================
         function renderPaciente(row) {
-            const nombre = esc(row.nombre_comercial || '');
-            const razon = row.razon_social ? `<div class="text-muted small">${esc(row.razon_social)}</div>` : '';
+            const nombre = escCliente(row.nombre_comercial || '');
+            const razon = row.razon_social ? `<div class="text-muted small">${escCliente(row.razon_social)}</div>` : '';
             return `
                 <div class="d-flex align-items-center gap-3">
                     <div class="rounded-circle d-flex align-items-center justify-content-center fw-bold"
@@ -650,12 +650,12 @@ $almacen_usuario = intval($_SESSION['almacen_id'] ?? 0); // 0 = Admin global
         }
 
         function renderRFC(row) {
-            return `<span class="badge-rfc">${esc(row.rfc || '')}</span>`;
+            return `<span class="badge-rfc">${escCliente(row.rfc || '')}</span>`;
         }
 
         function renderClinica(row) {
             const nombre = MAPA_ALMACENES[row.almacen_id] ?? 'Global';
-            return `<span class="badge-sucursal"><i class="bi bi-geo-alt-fill me-1"></i>${esc(nombre)}</span>`;
+            return `<span class="badge-sucursal"><i class="bi bi-geo-alt-fill me-1"></i>${escCliente(nombre)}</span>`;
         }
 
         function renderEstatus(row) {
@@ -702,20 +702,43 @@ $almacen_usuario = intval($_SESSION['almacen_id'] ?? 0); // 0 = Admin global
 
             // -------- DataTable con filas vacías al inicio --------
             tabla = $('#tablaClientes').DataTable({
-                "language": { "url": "//cdn.datatables.net/plug-ins/1.13.6/i18n/es-ES.json" },
-                "dom": 'rt<"row mt-3 px-3 align-items-center"<"col-sm-12 col-md-5 small text-muted"i><"col-sm-12 col-md-7"p>>',
-                "pageLength": 15,
-                "order": [[0, 'asc']],
-                "columns": [
-                    { "data": null, "render": (d, t, row) => renderPaciente(row) },
-                    { "data": null, "render": (d, t, row) => renderRFC(row) },
-                    { "data": null, "visible": ES_ADMIN_GLOBAL, "render": (d, t, row) => renderClinica(row) },
-                    { "data": null, "orderable": false, "render": (d, t, row) => renderEstatus(row) },
-                    { "data": null, "orderable": false, "render": (d, t, row) => renderAcciones(row) }
+                language: {
+                    decimal: '',
+                    emptyTable: 'No hay pacientes registrados',
+                    info: 'Mostrando _START_ a _END_ de _TOTAL_ pacientes',
+                    infoEmpty: 'Mostrando 0 a 0 de 0 pacientes',
+                    infoFiltered: '(filtrado de _MAX_ registros totales)',
+                    infoPostFix: '',
+                    thousands: ',',
+                    lengthMenu: 'Mostrar _MENU_ registros',
+                    loadingRecords: 'Cargando...',
+                    processing: 'Procesando...',
+                    search: 'Buscar:',
+                    zeroRecords: 'No se encontraron coincidencias',
+                    paginate: {
+                        first: 'Primero',
+                        last: 'Último',
+                        next: 'Siguiente',
+                        previous: 'Anterior'
+                    },
+                    aria: {
+                        sortAscending: ': activar para ordenar la columna de manera ascendente',
+                        sortDescending: ': activar para ordenar la columna de manera descendente'
+                    }
+                },
+                dom: 'rt<"row mt-3 px-3 align-items-center"<"col-sm-12 col-md-5 small text-muted"i><"col-sm-12 col-md-7"p>>',
+                pageLength: 15,
+                order: [[0, 'asc']],
+                columns: [
+                    { data: null, render: (d, t, row) => renderPaciente(row) },
+                    { data: null, render: (d, t, row) => renderRFC(row) },
+                    { data: null, visible: ES_ADMIN_GLOBAL, render: (d, t, row) => renderClinica(row) },
+                    { data: null, orderable: false, render: (d, t, row) => renderEstatus(row) },
+                    { data: null, orderable: false, render: (d, t, row) => renderAcciones(row) }
                 ],
-                "columnDefs": [
-                    { "targets": [4], "orderable": false },
-                    { "targets": [2], "visible": ES_ADMIN_GLOBAL }
+                columnDefs: [
+                    { targets: [2], visible: ES_ADMIN_GLOBAL },
+                    { targets: [4], orderable: false }
                 ]
             });
 
@@ -794,7 +817,7 @@ $almacen_usuario = intval($_SESSION['almacen_id'] ?? 0); // 0 = Admin global
                     <div class="text-center">
                         <i class="bi bi-exclamation-triangle-fill fs-1 text-danger d-block mb-2"></i>
                         <div class="fw-semibold">No se pudieron cargar los pacientes</div>
-                        <div class="small text-muted mb-3">${esc(err.message)}</div>
+                        <div class="small text-muted mb-3">${escCliente(err.message)}</div>
                         <button class="btn btn-dental-primary" onclick="cargarClientes()">
                             <i class="bi bi-arrow-clockwise"></i> Reintentar
                         </button>

@@ -438,10 +438,7 @@ html, body {
             }
         });
 
-        if (!itemsDetalle.length) {
-            return Swal.fire('Aviso', 'No se detectaron productos válidos en la tabla.', 'warning')
-                .then(recargar);
-        }
+        if (!itemsDetalle.length) return recargar();          // ← return
 
         try {
             // 2. Obtener ofertas registradas
@@ -449,10 +446,7 @@ html, body {
             const res = await resp.json();
             const ofertas = (res.success && Array.isArray(res.data)) ? res.data : [];
 
-            if (!ofertas.length) {
-                return Swal.fire('Sin ofertas', 'No hay ofertas registradas actualmente.', 'info')
-                    .then(recargar);
-            }
+            if (!ofertas.length) return recargar();           // ← return
 
             // 3. Línea por línea: calcular el monto en pesos y acumularlo
             const participantes = [];
@@ -461,13 +455,12 @@ html, body {
             itemsDetalle.forEach(item => {
                 if (item.cantidadEquivalente <= 0) return;
 
-                // Si un mismo producto tiene varias ofertas, se toma la que dé más monto a esa línea
                 let mejor = null;
 
                 ofertas.forEach(oferta => {
                     const ofertaProdId = parseInt(oferta.producto_id, 10) || 0;
                     const cantidadLimite = parseFloat(oferta.cantidad) || 0;
-                    const importeBase = parseFloat(oferta.descuento) || 0;   // pesos
+                    const importeBase = parseFloat(oferta.descuento) || 0;
 
                     if (ofertaProdId !== item.producto_id) return;
                     if (cantidadLimite <= 0 || importeBase <= 0) return;
@@ -476,12 +469,7 @@ html, body {
                     const montoLinea = (item.cantidadEquivalente / cantidadLimite) * importeBase;
 
                     if (!mejor || montoLinea > mejor.montoLinea) {
-                        mejor = {
-                            oferta_id: oferta.id,
-                            cantidadLimite,
-                            importeBase,
-                            montoLinea
-                        };
+                        mejor = { oferta_id: oferta.id, cantidadLimite, importeBase, montoLinea };
                     }
                 });
 
@@ -491,16 +479,10 @@ html, body {
                 }
             });
 
-            // Si NINGÚN producto calificó, no se genera vale y se recarga
-            if (!participantes.length) {
-                return Swal.fire(
-                    'Sin oferta aplicable',
-                    'Ningún producto cumple con la cantidad mínima de una oferta.',
-                    'info'
-                ).then(recargar);
-            }
-
             montoTotal = Math.round(montoTotal * 100) / 100;
+
+            // Si NINGÚN producto calificó (o el monto no llega a $1), recarga sin mostrar nada
+            if (!participantes.length || montoTotal < 1) return recargar();   // ← return
 
             // 4. Observación con el detalle de cada producto participante
             const detalleObs = participantes.map(p =>
@@ -509,16 +491,14 @@ html, body {
 
             const observacion = `Vale por ofertas $${montoTotal.toFixed(2)} → ${detalleObs}`;
 
-            // 5. Generar, guardar e imprimir el vale (solo si hay al menos 1 participante)
+            // 5. Generar, guardar e imprimir el vale
             await guardarImprimirVale(montoTotal, observacion);
         } catch (err) {
             console.error('Error al evaluar ofertas:', err);
             Swal.fire('Error', 'No se pudieron consultar las ofertas para validar el cupón.', 'error')
                 .then(recargar);
         }
-    }
-
-    // =====================================================
+    }  // =====================================================
     // Recargar la página al cerrar el modal del vale
     // (cubre: cancelar o botón X). Si se está imprimiendo, NO recarga aquí:
     // la recarga se hace al terminar la impresión (ver imprimirValeEnIframe).

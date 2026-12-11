@@ -150,6 +150,7 @@
                                         <tr class="small text-uppercase font-monospace text-body-secondary">
                                             <th class="py-2 px-3">Producto</th>
                                             <th class="text-center py-2">Venta</th>
+                                            <th class="text-center py-2">Precio</th>
                                             <th class="text-center py-2">Surtido</th>
                                             <th class="text-center py-2 text-danger">Falta</th>
                                             <th class="text-center py-2 col-input d-none">Entrega</th>
@@ -383,6 +384,9 @@
       
         (${cant} ${p.unidad_medida})
             
+        </td>
+        <td class="text-center">
+        ${p.subtotal}
         </td>
         <td class="text-center">
         

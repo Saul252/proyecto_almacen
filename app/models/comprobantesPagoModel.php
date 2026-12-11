@@ -122,7 +122,7 @@ class comprobantesPagoModel
         }
 
         // 7. Ordenamiento final descendente por fecha de emisión del pago
-        $sql .= " ORDER BY cp.fecha DESC";
+        $sql .= " ORDER BY cp.id DESC";
 
         // Preparación segura de la sentencia contra inyecciones SQL
         $stmt = $this->db->prepare($sql);

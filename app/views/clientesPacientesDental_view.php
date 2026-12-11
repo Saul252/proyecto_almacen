@@ -136,8 +136,8 @@ $almacen_usuario = intval($_SESSION['almacen_id'] ?? 0); // 0 es Admin
         }
 
         .main-content {
-            padding: 40px 24px;
-            max-width: 1600px;
+
+
             margin: 0 auto;
         }
 
@@ -550,7 +550,30 @@ $almacen_usuario = intval($_SESSION['almacen_id'] ?? 0); // 0 es Admin
 
         $(document).ready(function () {
             tabla = $('#tablaClientes').DataTable({
-                "language": { "url": "//cdn.datatables.net/plug-ins/1.13.6/i18n/es-ES.json" },
+                "language": {
+                    "decimal": "",
+                    "emptyTable": "No hay pacientes registrados",
+                    "info": "Mostrando _START_ a _END_ de _TOTAL_ pacientes",
+                    "infoEmpty": "Mostrando 0 a 0 de 0 pacientes",
+                    "infoFiltered": "(filtrado de _MAX_ registros totales)",
+                    "infoPostFix": "",
+                    "thousands": ",",
+                    "lengthMenu": "Mostrar _MENU_ registros",
+                    "loadingRecords": "Cargando...",
+                    "processing": "Procesando...",
+                    "search": "Buscar:",
+                    "zeroRecords": "No se encontraron coincidencias",
+                    "paginate": {
+                        "first": "Primero",
+                        "last": "Último",
+                        "next": "Siguiente",
+                        "previous": "Anterior"
+                    },
+                    "aria": {
+                        "sortAscending": ": activar para ordenar la columna de manera ascendente",
+                        "sortDescending": ": activar para ordenar la columna de manera descendente"
+                    }
+                },
                 "dom": 'rt<"row mt-3 px-3 align-items-center"<"col-sm-12 col-md-5 small text-muted"i><"col-sm-12 col-md-7"p>>',
                 "pageLength": 15,
                 "order": [[0, 'asc']],

@@ -4,12 +4,11 @@
      Depende de: URL_CONTROLADOR_SOLICITUD (definida en php.txt)
 ════════════════════════════════════════════════════════════ -->
 <div class="modal fade" id="modalGestionSolicitud" tabindex="-1" data-bs-backdrop="static">
-    <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable"
-        style="max-width: 90vw; width: 90vw; max-height: 85vh;">
-        <div class="modal-content border-0 shadow-lg overflow-hidden" style="border-radius: 16px;">
+    <div class="modal-dialog modal-fullscreen modal-dialog-scrollable">
+        <div class="modal-content border-0 rounded-0 overflow-hidden">
 
-            <form id="formConvertirCompra" enctype="multipart/form-data" class="d-flex flex-column h-100 m-0">
-
+            <form id="formConvertirCompra" enctype="multipart/form-data" class="d-flex flex-column h-100 m-0"
+                style="min-height: 0;">
                 <!-- ═══════ HEADER ═══════ -->
                 <div class="modal-header border-bottom px-3 py-2 flex-shrink-0">
                     <div class="d-flex align-items-center gap-2">
@@ -174,15 +173,17 @@
                                 Conversión de unidades y costos
                             </small>
                         </div>
-                        <div class="table-responsive">
+                        <div class="table-responsive overflow-y-auto" style="max-height: 45vh;">
                             <table class="table table-sm align-middle mb-0" id="tablaConversion">
-                                <thead class="small text-body-secondary text-uppercase">
+                                <thead class="small text-body-secondary text-uppercase sticky-top bg-body"
+                                    style="z-index: 2;">
                                     <tr>
-                                        <th class="ps-3 py-2 fw-medium border-0">Producto</th>
-                                        <th class="py-2 fw-medium border-0">Cant. solicitada</th>
-                                        <th class="py-2 fw-medium border-0">Llegado</th>
-                                        <th class="py-2 fw-medium border-0">Costo</th>
-                                        <th class="text-end pe-3 py-2 fw-medium border-0">Total</th>
+                                        <th class="ps-3 py-2 fw-medium bg-body border-0 border-bottom">Producto</th>
+                                        <th class="py-2 fw-medium bg-body border-0 border-bottom">Cant. solicitada</th>
+                                        <th class="py-2 fw-medium bg-body border-0 border-bottom">Llegado</th>
+                                        <th class="py-2 fw-medium bg-body border-0 border-bottom">Costo</th>
+                                        <th class="text-end pe-3 py-2 fw-medium bg-body border-0 border-bottom">Total
+                                        </th>
                                     </tr>
                                 </thead>
                                 <tbody></tbody>

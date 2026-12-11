@@ -933,7 +933,7 @@ error_reporting(E_ALL);
                     // Se va acumulando dinámicamente la estructura completa de la fila actual dentro de 'tablaHTML'
                     tablaHTML += `
                 <tr>
-                    <td><span class="text-dark fw-bold">#${c.folio}</span></td>
+                    <td><span class=" fw-bold">#${c.folio}</span></td>
                     <td class="text-body-secondary small">${fechaFormateada}</td>
                     <td class="fw-medium">${escapeHtml(c.nombre_comercial || 'Sin asignar')}</td>
                     <td><span class="badge bg-light text-dark border">${escapeHtml(c.almacen || '')}</span></td>

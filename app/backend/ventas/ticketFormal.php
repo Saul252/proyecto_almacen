@@ -294,6 +294,30 @@ $nombreAlmacen = $_SESSION['nombre_almacen'] ?? 'Mi Sistema';
             letter-spacing: 0.5px;
         }
 
+        /* ---------- Pago y cambio ---------- */
+        .pagos-panel {
+            margin-bottom: 12px;
+        }
+
+        .pago-item {
+            padding: 4px 0 6px;
+            margin-bottom: 4px;
+            border-bottom: 1px dotted #d1d5db;
+        }
+
+        .pago-item:last-child {
+            border-bottom: none;
+            margin-bottom: 0;
+        }
+
+        .pago-item .pago-cab {
+            padding-left: 10px;
+            font-size: 8pt;
+            font-weight: 800;
+            color: #374151;
+            letter-spacing: 1.5px;
+        }
+
         /* ---------- Sección validación ---------- */
         .card-obs {
             border: 1px solid #d1d5db;
@@ -564,6 +588,12 @@ $nombreAlmacen = $_SESSION['nombre_almacen'] ?? 'Mi Sistema';
                 </tbody>
             </table>
 
+            <!-- PAGO Y CAMBIO (solo si hay pagos en efectivo con efectivo recibido) -->
+            <div class="panel pagos-panel" id="seccion-pagos" style="display: none;">
+                <div class="panel-title">Pago y Cambio</div>
+                <div id="lista-pagos"></div>
+            </div>
+
             <!-- VALIDACIÓN DE OPERACIÓN -->
             <div class="card-obs">
                 <div class="obs-title">VALIDACIÓN DE OPERACIÓN</div>
@@ -581,10 +611,6 @@ $nombreAlmacen = $_SESSION['nombre_almacen'] ?? 'Mi Sistema';
             <!-- ============================================
                  LEYENDAS LEGALES
                  ============================================ -->
-
-            <!-- ============================================
-     LEYENDAS LEGALES
-     ============================================ -->
             <div class="legal-block">
                 <div class="legal-title">AVISO IMPORTANTE</div>
 
@@ -607,6 +633,7 @@ $nombreAlmacen = $_SESSION['nombre_almacen'] ?? 'Mi Sistema';
                     emisor al momento de la entrega.
                 </p>
             </div>
+
             <!-- ============================================
                  BLOQUE DE FIRMAS
                  ============================================ -->
@@ -665,6 +692,7 @@ $nombreAlmacen = $_SESSION['nombre_almacen'] ?? 'Mi Sistema';
 
         function renderizarTicket(data) {
             const { venta, detalles } = data;
+            const pagos = Array.isArray(data.pagos) ? data.pagos : [];
 
             // Cabecera e información general
             document.getElementById('almacen-nombre').innerText = (venta.nombre_almacen || '').toUpperCase();
@@ -720,9 +748,11 @@ $nombreAlmacen = $_SESSION['nombre_almacen'] ?? 'Mi Sistema';
                 tbody.insertAdjacentHTML('beforeend', rowHtml);
             });
 
+            // Total de la venta (se usa para la fila de total y para el cambio en ventas VCR)
+            const totalVenta = parseFloat(venta.total || venta.subtotal || 0);
+
             // Fila de total
             if (mostrarPrecios) {
-                const totalVenta = parseFloat(venta.total || venta.subtotal || 0);
                 const totalHtml = `
                     <tr class="total-row">
                         <td colspan="4"></td>
@@ -731,6 +761,55 @@ $nombreAlmacen = $_SESSION['nombre_almacen'] ?? 'Mi Sistema';
                     </tr>
                 `;
                 tbody.insertAdjacentHTML('beforeend', totalHtml);
+            }
+
+            // ============================================
+            // PAGO Y CAMBIO
+            // Tipo de venta VCR: cambio = efectivo pagado - TOTAL de la venta
+            // Otros tipos:       cambio = efectivo pagado - monto del pago
+            // NOTA: se asume que el campo se llama "tipo_venta"; si en tu base tiene otro nombre
+            // (tipo, origen, etc.) cambia solo la línea de esVCR.
+            // ============================================
+            if (mostrarPrecios) {
+                const esVCR = String(venta.folio || '').toUpperCase().includes('VCR');
+                const listaPagos = document.getElementById('lista-pagos');
+                listaPagos.innerHTML = '';
+                let hayPagosEfectivo = false;
+
+                pagos.forEach((pago, idx) => {
+                    const metodo = (pago.metodo_pago || '').toLowerCase();
+                    const efectivo = parseFloat(pago.efectivoPagado) || 0;
+
+                    // Solo se muestra el bloque cuando hubo efectivo recibido
+                    if (metodo !== 'efectivo' || efectivo <= 0) return;
+
+                    hayPagosEfectivo = true;
+                    const monto = parseFloat(pago.monto) || 0;
+                    const base = esVCR ? totalVenta : monto;
+                    const cambio = efectivo - base;
+
+                    listaPagos.insertAdjacentHTML('beforeend', `
+                        <div class="pago-item">
+                            <div class="pago-cab">PAGO ${idx + 1} — ${(pago.metodo_pago || '').toUpperCase()}</div>
+                            <div class="panel-row">
+                                <span class="k">Monto:</span>
+                                <span class="v">$${monto.toFixed(2)}</span>
+                            </div>
+                            <div class="panel-row">
+                                <span class="k">Recibido:</span>
+                                <span class="v">$${efectivo.toFixed(2)}</span>
+                            </div>
+                            <div class="panel-row">
+                                <span class="k">Cambio:</span>
+                                <span class="v strong">$${cambio.toFixed(2)}</span>
+                            </div>
+                        </div>
+                    `);
+                });
+
+                if (hayPagosEfectivo) {
+                    document.getElementById('seccion-pagos').style.display = 'block';
+                }
             }
 
             document.getElementById('cargando').style.display = 'none';

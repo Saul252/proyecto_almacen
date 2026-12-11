@@ -586,11 +586,24 @@ join opciones_de_medida_adicional odma on odma.id= dv.unidadMedida
 
         // 4. Historial de Pagos
         $historialPagos = [];
-        $sqlPagos = "SELECT hp.id, hp.fecha, hp.monto, hp.metodo_pago, hp.referencia, u.nombre as usuario_nombre 
-                 FROM historial_pagos hp
-                 JOIN usuarios u ON hp.usuario_id = u.id 
-                 WHERE hp.venta_id = $id 
-                 ORDER BY hp.fecha DESC";
+        $sqlPagos = "SELECT 
+            hp.id, 
+            hp.fecha,
+            CASE 
+                WHEN UPPER(v.folio) LIKE 'VCR%' AND hp.efectivoPagado > 0 
+                    THEN  v.subtotal
+               
+                ELSE hp.monto 
+            END AS monto,
+            hp.metodo_pago, 
+            hp.referencia, 
+            u.nombre AS usuario_nombre 
+         FROM historial_pagos hp
+         JOIN ventas v ON hp.venta_id = v.id
+         JOIN usuarios u ON hp.usuario_id = u.id 
+         WHERE hp.venta_id = $id 
+         ORDER BY hp.fecha DESC";
+
         $resPagos = $this->db->query($sqlPagos);
         while ($pago = $resPagos->fetch_assoc()) {
             $historialPagos[] = $pago;

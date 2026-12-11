@@ -132,12 +132,13 @@
                 <input type="hidden" id="editar_venta_id" name="cotizacion_id" value="">
 
                 <!-- Encabezado -->
-                <div class="page-header-gradient d-flex justify-content-betwen align-items-center p-2">
-                    <div>
-                        <h4 class="fw-bold mb-1 text-white d-flex align-items-center">
-                            <i class="bi bi-cart-check-fill me-2 fs-3"></i> Modulo de Remisiones
-                        </h4>
-                    </div>
+                <div class="page-header-gradient d-flex justify-content-between align-items-center p-2">
+                    <h4 class="fw-bold mb-0 text-white d-flex align-items-center">
+                        <i class="bi bi-cart-check-fill me-2 fs-3"></i> Remisiones
+                    </h4>
+                    <button type="button" class="btn btn-danger" onclick="verProductosEnOferta()">
+                        <i class="bi bi-tags me-1"></i> Ofertas
+                    </button>
                 </div>
 
                 <div class="p-4">
@@ -287,6 +288,11 @@
                                 </div>
 
                                 <div class="pt-4 mt-3 border-top border-white-10 d-flex gap-2 align-items-center">
+                                    <button type="button"
+                                        class="btn btn-primary d-flex align-items-center gap-2 px-3 border-0"
+                                        onclick="abrirModalLeerVale()">
+                                        <i class="bi bi-upc-scan"></i> ver
+                                    </button>
                                     <button type="button" onclick="location.reload()"
                                         class="btn btn-outline-dark rounded-pill px-3 py-2.5 fw-semibold border-white-10 btn-hover-light d-flex align-items-center justify-content-center">
                                         <i class="bi bi-arrow-clockwise me-1 fs-6"></i>
@@ -314,6 +320,10 @@
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
     <?php require_once __DIR__ . '/egresosComponets/agregarPoductoModal.php'; ?>
     <?php require_once __DIR__ . '/clientes/clientesModal.php'; ?>
+    <?php require_once __DIR__ . '/ventasModales/modalIframe.php'; ?>
+    <?php require_once __DIR__ . '/ventasModales/valeModal.php'; ?>
+    <?php require_once __DIR__ . '/ventasModales/leerValesModal.php'; ?>
+    <?php require_once __DIR__ . '/ventasModales/promosModal.php'; ?>
     <script>
         function enfocarBuscadorProducto(intentos = 0) {
             const $buscador = $('#buscadorProductosEditar');

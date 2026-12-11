@@ -75,7 +75,7 @@
         .page-header-gradient {
             background: var(--header-gradient);
             color: #ffffff;
-            padding: 1.5rem 2rem;
+            padding: .5rem .5rem;
         }
 
         .card-filter-box {
@@ -222,7 +222,7 @@
         .main-content {
 
             color: var(--pos-text-main);
-            padding: 1.5rem;
+            padding: .5rem;
             min-height: 100vh;
             transition: all 0.3s ease;
         }
@@ -364,12 +364,13 @@
                 <input type="hidden" id="editar_venta_id" name="cotizacion_id" value="">
 
                 <!-- Encabezado de la Página -->
-                <div class="page-header-gradient d-flex justify-content-betwen align-items-center p-2">
-                    <div>
-                        <h4 class="fw-bold mb-1 text-white d-flex align-items-center">
-                            <i class="bi bi-cart-check-fill me-2 fs-3"></i> Modulo de Caja Rápida
-                        </h4>
-                    </div>
+                <div class="page-header-gradient d-flex justify-content-between align-items-center ">
+                    <h4 class="fw-bold mb-1 text-white d-flex align-items-center">
+                        <i class="bi bi-cart-check-fill me-2 fs-3"></i> Caja Rapida
+                    </h4>
+                    <button type="button" class="btn btn-danger" onclick="verProductosEnOferta()">
+                        <i class="bi bi-tags me-1"></i> Ofertas
+                    </button>
                 </div>
 
                 <div class="p-4">
@@ -598,6 +599,11 @@
                                 </div>
 
                                 <div class="pt-4 mt-3 border-top border-white-10 d-flex gap-2 align-items-center">
+                                    <button type="button"
+                                        class="btn btn-primary d-flex align-items-center gap-2 px-3 border-0"
+                                        onclick="abrirModalLeerVale()">
+                                        <i class="bi bi-upc-scan"></i> ver
+                                    </button>
                                     <button type="button" onclick="location.reload()"
                                         class="btn btn-outline-dark rounded-pill px-3 py-2.5 fw-semibold border-white-10 btn-hover-light d-flex align-items-center justify-content-center">
                                         <i class="bi bi-arrow-clockwise me-1 fs-6"></i> Reiniciar
@@ -670,6 +676,10 @@
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/js/select2.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <?php require_once __DIR__ . '/ventasModales/modalIframe.php'; ?>
+    <?php require_once __DIR__ . '/ventasModales/valeModal.php'; ?>
+    <?php require_once __DIR__ . '/ventasModales/leerValesModal.php'; ?>
+    <?php require_once __DIR__ . '/ventasModales/promosModal.php'; ?>
     <script>
         // =====================================================
         // UTILIDADES
@@ -1411,7 +1421,7 @@
                 accion: 'guardar_venta',
                 id_cliente: $('#cliente_id_editar').val(),
                 id_vendedor: $('#select-vendedor1').val(),
-                monto_pagado: totalVenta,
+                monto_pagado: montoPagado,
                 monto_usado_favor: 0,
                 total_venta: totalVenta,
                 almacen_id: $('#almacen_id_editar').val(),

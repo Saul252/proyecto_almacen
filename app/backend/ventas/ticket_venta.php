@@ -538,9 +538,17 @@
             });
 
             if (mostrarPrecios) {
+                // Total de la venta (se usa para mostrar y para calcular el cambio en ventas VCR)
+                const totalVenta = parseFloat(venta.total || venta.subtotal || 0);
+
+                // Tipo de venta VCR: el cambio se calcula contra el TOTAL de la venta.
+                // NOTA: se asume que el campo se llama "tipo_venta"; si en tu base tiene otro nombre
+                // (tipo, origen, etc.) cambia solo esta línea.
+                const esVCR = String(venta.folio || '').toUpperCase().includes('VCR');
+
+
                 // Total
-                document.getElementById('ticket-total').innerText =
-                    `$${parseFloat(venta.total || venta.subtotal || 0).toFixed(2)}`;
+                document.getElementById('ticket-total').innerText = `$${totalVenta.toFixed(2)}`;
 
                 // Pagos
                 const tablaPagos = document.getElementById('tabla-pagos');
@@ -561,8 +569,12 @@
 
                     if ((pago.metodo_pago || '').toLowerCase() === 'efectivo' && parseFloat(pago.efectivoPagado) > 0) {
                         const efectivo = parseFloat(pago.efectivoPagado);
-                        const monto = parseFloat(pago.monto);
-                        const cambio = efectivo - monto;
+                        const monto = parseFloat(pago.monto) || 0;
+
+                        // VCR: efectivo pagado - total de la venta
+                        // Otros tipos: efectivo pagado - monto del pago (comportamiento anterior)
+                        const base = esVCR ? totalVenta : monto;
+                        const cambio = efectivo - base;
 
                         pagoHtml += `
                             <div class="pago-linea">

@@ -178,9 +178,7 @@ $idUsuarioPrefs = $_SESSION['id_usuario'] ?? $_SESSION['id'] ?? $_SESSION['nombr
         }
     }
 
-    .dropdown-item {
-        color: #000000 !important;
-    }
+
 
     @media (max-width: 991.98px) {
         .navbar-collapse {
