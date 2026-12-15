@@ -428,7 +428,10 @@
         // CALCULAR PRECIO SUGERIDO (corregido: multiplica por cantidad)
         // =====================================================
         function cotCalcularPrecioSugerido(select) {
+            console.log("cantidad");
             const fila = select.closest('tr');
+
+            const inputCant = fila.querySelector('.cot-cantidad');
             const inputPrecio = fila.querySelector('.cot-precio-unitario');
             const inputTotal = fila.querySelector('.cot-precio-total');
             const unidadSelect = fila.querySelector('.cot-unidad-select');
@@ -439,11 +442,14 @@
 
             const equivalencia = Number(unidadOption?.dataset.equivalencia || 1);
             const precioBase = Number(tipoOption?.dataset.precio || 0);
-            const cantidad = parseFloat(fila.querySelector('.cot-cantidad').value) || 0;
+            const cantidad = parseFloat(inputCant.value);
+            const cant = isNaN(cantidad) ? 0 : cantidad;   // respeta lo que escribió el usuario
 
             const sugerido = equivalencia > 0 ? (precioBase / equivalencia) : precioBase;
+            console.log(cantidad);
             inputPrecio.value = sugerido.toFixed(2);
-            inputTotal.value = (sugerido * cantidad).toFixed(2);
+            inputTotal.value = (sugerido * cant).toFixed(2);
+
 
             cotCalcularTotal(inputPrecio);
         }
@@ -481,15 +487,23 @@
             </td>
             <td>
                 <input type="number" name="items[${id}][cant]" class="form-control cot-cantidad"
-                    step="0.01" value="1" min="0.01" required oninput="cotCalcularTotal(this)">
+                   onkeydown="if(event.key==='Enter'){ event.preventDefault(); this.closest('tr').querySelector('.cot-unidad-select').focus(); }"
+         step="0.01" value="1" min="0.01" required oninput="cotCalcularTotal(this)">
             </td>
             <td>
-                <select name="items[${id}][unidad]" class="form-select cot-unidad-select" onchange="cotCalcularPrecioSugerido(this)">
+                <select name="items[${id}][unidad]"
+                onkeydown="if(event.key==='Enter'){ event.preventDefault(); this.closest('tr').querySelector('.cot-tipoPrecio-select').focus(); }"
+        
+                 class="form-select cot-unidad-select" onchange="cotCalcularPrecioSugerido(this)">
                     ${opcionesUnidad}
                 </select>
             </td>
             <td>
-                <select name="items[${id}][tipoPrecio]" class="form-select cot-tipoPrecio-select" onchange="cotCalcularPrecioSugerido(this)">
+                <select name="items[${id}][tipoPrecio]" 
+                class="form-select cot-tipoPrecio-select" 
+                onkeydown="if(event.key==='Enter'){ event.preventDefault(); this.closest('tr').querySelector('.cot-precio-unitario').focus(); }"
+        
+                onchange="cotCalcularPrecioSugerido(this)">
                     <option value="seleccionar" data-precio="0">Seleccione</option>
                     <option value="minorista" data-precio="${preMin}">Min $${(preMin * factor).toFixed(2)} x ${d.ur}</option>
                     <option value="mayorista" data-precio="${preMat}">May $${(preMat * factor).toFixed(2)} x ${d.ur}</option>
@@ -515,11 +529,36 @@
                 </button>
             </td>
         </tr>
-        `);
+    `);
+
+            // === Scroll hasta la fila agregada ===
+            const contenedor = $('#cot_tablaDetalle').closest('.table-responsive')[0];
+            const fila = document.getElementById(`cot_fila-${id}`);
+
+            if (contenedor && fila) {
+                const altoHeader = contenedor.querySelector('thead')?.offsetHeight || 0;
+
+                contenedor.scrollTo({
+                    top: fila.offsetTop - altoHeader,
+                    behavior: 'smooth'
+                });
+
+                // Resaltado breve de la fila nueva
+                fila.classList.add('table-success');
+                setTimeout(() => fila.classList.remove('table-success'), 1200);
+
+                // === Focus en la cantidad (con delay porque Select2 recupera el foco al cerrarse) ===
+                setTimeout(() => {
+                    const inputCant = fila.querySelector('.cot-cantidad');
+                    if (inputCant) {
+                        inputCant.focus({ preventScroll: true }); // evita que interrumpa el scroll suave
+                        inputCant.select();                       // selecciona el "1" para sobrescribirlo directo
+                    }
+                }, 100);
+            }
 
             $(this).val(null).trigger('change');
         });
-
         // =====================================================
         // QUITAR FILA
         // =====================================================

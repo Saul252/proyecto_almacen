@@ -40,14 +40,14 @@
         padding: 20px;
         transition: all 0.3s;
         /* AJUSTE AQUÍ: Margen superior para librar el Navbar */
-        margin-top: 70px;
+       
     }
 
     @media (min-width: 768px) {
         .main-content {
             margin-left: 0px;
             /* Mantenemos el margen arriba en escritorio */
-            margin-top: 70px;
+            margin-top: 10px;
         }
     }
     </style>
@@ -57,9 +57,9 @@
 
     <?php if (function_exists('renderizarLayout')) { renderizarLayout($tituloPagina); } ?>
 
-    <main class="main-content py-4">
+    <main class="main-content ">
 
-        <div class="container-fluid">
+        <div class="container-fluid velo-tema">
 
             <!-- HEADER -->
             <div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-2">

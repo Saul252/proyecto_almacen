@@ -120,10 +120,10 @@
 
                     </div>
 
-                    <div class="table-responsive border rounded-4 ">
+                    <div class="table-responsive border rounded-4" style="max-height: 400px; overflow-y: auto;">
                         <table class="table align-middle mb-0" id="tablaDetalleEditar">
-                            <thead class="">
-                                <tr class="text-body-secondary small uppercase">
+                            <thead class="sticky-top bg-body border-bottom" style="z-index: 1;">
+                                <tr class="text-body-secondary small text-uppercase">
                                     <th class="ps-4" style="width: 45%;">Producto</th>
                                     <th style="width: 20%;">Cantidad</th>
                                     <th style="width: 25%;">Presentación / Unidad</th>

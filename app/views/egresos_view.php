@@ -225,6 +225,30 @@
                                     <i class="bi bi-filetype-csv text-success fs-6"></i>
                                     <span>CSV</span>
                                 </button>
+                                <div class="dropdown">
+                                    <button type="button"
+                                        class="btn btn-sm glass-btn px-3 py-2 d-inline-flex align-items-center gap-2"
+                                        data-bs-toggle="dropdown" data-bs-auto-close="outside" aria-expanded="false"
+                                        title="Configurar columnas">
+                                        <i class="bi bi-layout-three-columns text-primary fs-6"></i>
+                                        <span>Columnas</span>
+                                    </button>
+
+                                    <div class="dropdown-menu dropdown-menu-end shadow rounded-3 p-0"
+                                        style="min-width: 290px;">
+                                        <div
+                                            class="d-flex justify-content-between align-items-center px-3 py-2 border-bottom">
+                                            <strong class="small text-uppercase">Columnas de la tabla</strong>
+                                            <button type="button" class="btn btn-sm btn-link text-danger p-0"
+                                                id="colReset">Restablecer</button>
+                                        </div>
+                                        <ul class="list-group list-group-flush" id="colLista"
+                                            style="max-height: 360px; overflow-y: auto;"></ul>
+                                        <div class="px-3 py-2 border-top small text-body-secondary">
+                                            <i class="bi bi-info-circle"></i> Arrastra o usa las flechas para ordenar.
+                                        </div>
+                                    </div>
+                                </div>
                             </div>
 
                             <div class="dropdown">
@@ -1378,6 +1402,168 @@
                 }
             });
         }
+    </script>
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+
+            const TABLE_ID = 'egresosTabla';
+            const STORAGE_KEY = 'egresosTabla_columnas_v1_<?= $_SESSION['usuario_id'] ?>';   // si cambias columnas en el futuro, sube la versión
+
+            // Una definición por cada <th>, en el mismo orden en que están en el HTML
+            const COLUMNAS = [
+                { key: 'id', label: 'ID' },
+                { key: 'recepcion', label: 'Recepción' },
+                { key: 'almacen', label: 'Almacén' },
+                { key: 'fecha', label: 'Fecha' },
+                { key: 'tipo', label: 'Tipo' },
+                { key: 'entidad', label: 'Entidad' },
+                { key: 'deuda', label: 'Deuda' },
+                { key: 'total', label: 'Total' },
+                { key: 'metodo', label: 'Método' },
+                { key: 'estado', label: 'Estado' },
+                { key: 'doc', label: 'Doc' },
+                { key: 'acciones', label: 'Acciones', fija: true }   // fija = no se puede ocultar
+            ];
+
+            const tabla = document.getElementById(TABLE_ID);
+            const lista = document.getElementById('colLista');
+            if (!tabla || !lista) return;
+
+            // 1) Etiquetar cada th/td con su columna (solo filas con todas las celdas;
+            //    la fila "No se encontraron movimientos" usa colspan y se ignora)
+            const filas = [...tabla.querySelectorAll('tr')];
+            filas.forEach(tr => {
+                if (tr.children.length !== COLUMNAS.length) return;
+                [...tr.children].forEach((celda, i) => celda.dataset.col = COLUMNAS[i].key);
+            });
+            const filaVacia = tabla.querySelector('td[colspan]');
+
+            // 2) Estado: orden + visibilidad
+            const porDefecto = () => COLUMNAS.map(c => ({ key: c.key, visible: true }));
+
+            function cargar() {
+                try {
+                    const guardado = JSON.parse(localStorage.getItem(STORAGE_KEY));
+                    if (!Array.isArray(guardado)) return porDefecto();
+                    const validos = guardado.filter(g => COLUMNAS.some(c => c.key === g.key));
+                    // si agregas columnas nuevas después, se añaden al final
+                    COLUMNAS.forEach(c => {
+                        if (!validos.some(v => v.key === c.key)) validos.push({ key: c.key, visible: true });
+                    });
+                    return validos;
+                } catch (e) {
+                    return porDefecto();
+                }
+            }
+
+            function guardar() {
+                try { localStorage.setItem(STORAGE_KEY, JSON.stringify(estado)); } catch (e) { }
+            }
+
+            let estado = cargar();
+
+            // 3) Aplicar a la tabla (reordena y oculta)
+            function aplicar() {
+                filas.forEach(tr => {
+                    if (tr.children.length !== COLUMNAS.length) return;
+                    estado.forEach(col => {
+                        const celda = tr.querySelector(`:scope > [data-col="${col.key}"]`);
+                        if (!celda) return;
+                        tr.appendChild(celda);                                  // mueve a su nueva posición
+                        celda.classList.toggle('d-none', !col.visible);         // muestra/oculta
+                    });
+                });
+                if (filaVacia) filaVacia.colSpan = Math.max(1, estado.filter(c => c.visible).length);
+            }
+
+            // 4) Dibujar el panel de controles
+            function dibujarPanel() {
+                lista.innerHTML = '';
+                estado.forEach((col, i) => {
+                    const def = COLUMNAS.find(c => c.key === col.key);
+                    const li = document.createElement('li');
+                    li.className = 'list-group-item d-flex align-items-center gap-2 py-2';
+                    li.draggable = true;
+                    li.dataset.key = col.key;
+                    li.innerHTML = `
+                <i class="bi bi-grip-vertical text-body-secondary" style="cursor:grab;"></i>
+                <div class="form-check mb-0 flex-grow-1">
+                    <input class="form-check-input" type="checkbox" id="chk_${col.key}"
+                        ${col.visible ? 'checked' : ''} ${def.fija ? 'disabled' : ''}>
+                    <label class="form-check-label small" for="chk_${col.key}">${def.label}</label>
+                </div>
+                <button type="button" class="btn btn-sm btn-light border py-0 px-1" data-mover="-1" ${i === 0 ? 'disabled' : ''}>
+                    <i class="bi bi-chevron-up"></i>
+                </button>
+                <button type="button" class="btn btn-sm btn-light border py-0 px-1" data-mover="1" ${i === estado.length - 1 ? 'disabled' : ''}>
+                    <i class="bi bi-chevron-down"></i>
+                </button>`;
+                    lista.appendChild(li);
+                });
+            }
+
+            function refrescar() {
+                aplicar();
+                guardar();
+                dibujarPanel();
+            }
+
+            // Mostrar/ocultar
+            lista.addEventListener('change', e => {
+                if (!e.target.matches('input[type="checkbox"]')) return;
+                const key = e.target.closest('li').dataset.key;
+                estado.find(c => c.key === key).visible = e.target.checked;
+                aplicar();
+                guardar();
+            });
+
+            // Flechas ▲▼
+            lista.addEventListener('click', e => {
+                const btn = e.target.closest('[data-mover]');
+                if (!btn) return;
+                const key = btn.closest('li').dataset.key;
+                const i = estado.findIndex(c => c.key === key);
+                const j = i + parseInt(btn.dataset.mover, 10);
+                if (j < 0 || j >= estado.length) return;
+                [estado[i], estado[j]] = [estado[j], estado[i]];
+                refrescar();
+            });
+
+            // Arrastrar y soltar
+            let arrastrando = null;
+            lista.addEventListener('dragstart', e => {
+                arrastrando = e.target.closest('li');
+                if (!arrastrando) return;
+                arrastrando.classList.add('opacity-50');
+                e.dataTransfer.effectAllowed = 'move';
+            });
+            lista.addEventListener('dragover', e => {
+                e.preventDefault();
+                const destino = e.target.closest('li');
+                if (!arrastrando || !destino || destino === arrastrando) return;
+                const rect = destino.getBoundingClientRect();
+                const despues = (e.clientY - rect.top) > rect.height / 2;
+                lista.insertBefore(arrastrando, despues ? destino.nextSibling : destino);
+            });
+            lista.addEventListener('dragend', () => {
+                if (!arrastrando) return;
+                arrastrando.classList.remove('opacity-50');
+                arrastrando = null;
+                const nuevoOrden = [...lista.querySelectorAll('li')].map(li => li.dataset.key);
+                estado = nuevoOrden.map(k => estado.find(c => c.key === k));
+                refrescar();
+            });
+
+            // Restablecer
+            document.getElementById('colReset').addEventListener('click', () => {
+                estado = porDefecto();
+                refrescar();
+            });
+
+            // Inicio: aplica lo que el usuario dejó guardado
+            aplicar();
+            dibujarPanel();
+        });
     </script>
 
 </body>

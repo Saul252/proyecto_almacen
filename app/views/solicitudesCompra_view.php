@@ -37,15 +37,15 @@ error_reporting(E_ALL);
     <?php renderizarLayout($paginaActual); ?>
 
     <main class="main-content">
-        <div class="glass-card p-4 velo-tema ">
+        <div class="glass-card p-4 velo-tema">
 
             <!-- Encabezado -->
-            <div class="row align-items-center ">
+            <div class="row align-items-center mb-0">
                 <div class="col-md-8">
                     <h1 class="h3 fw-bold mb-1">Solicitudes de Compra</h1>
-                    <p class="text-body-secondary small">Gestión de requerimientos de materiales</p>
+                    <p class="text-body-secondary small mb-0">Gestión de requerimientos de materiales</p>
                 </div>
-                <div class="col-md-4 text-md-end">
+                <div class="col-md-4 text-md-end mt-2 mt-md-0">
                     <button class="btn btn-add" onclick="nuevaSolicitud()">
                         <i class="bi bi-plus-lg me-2"></i> Crear Solicitud
                     </button>
@@ -53,8 +53,8 @@ error_reporting(E_ALL);
             </div>
 
             <!-- Filtros -->
-            <div class="glass-card p-4 ">
-                <div class="d-flex justify-content-between align-items-center mb-4">
+            <div class="glass-card p-4 mb-0">
+                <div class="d-flex justify-content-between align-items-center mb-3">
                     <div>
                         <h5 class="fw-bold mb-1">
                             <i class="bi bi-funnel-fill text-primary me-2"></i> Filtros de búsqueda
@@ -116,13 +116,11 @@ error_reporting(E_ALL);
                 </div>
             </div>
 
-            <!-- Tabla -->
-            <div class="glass-card p-4">
-                <!-- Contenedor con scroll vertical (max-height) y horizontal -->
-                <div class="table-responsive" style="max-height: 500px; overflow-y: auto; overflow-x: auto;">
+            <!-- Tabla + Resumen -->
+            <div class="glass-card p-4 card-tabla-dinamica">
+                <div class="table-responsive tabla-scroll-dinamica">
                     <table class="table align-middle w-100 mb-0" id="solicitudesTabla">
-                        <!-- sticky-top mantiene la cabecera fija al hacer scroll -->
-                        <thead class="table-light sticky-top" style="top: 0; z-index: 10; background-color: #ffffff;">
+                        <thead class="table-light sticky-top">
                             <tr>
                                 <th>Folio</th>
                                 <th>Fecha</th>
@@ -133,14 +131,12 @@ error_reporting(E_ALL);
                                 <th class="text-center">Acciones</th>
                             </tr>
                         </thead>
-                        <tbody id="tablaSolicitudes">
-                            <!-- Los registros se cargan dinámicamente aquí -->
-                        </tbody>
+                        <tbody id="tablaSolicitudes"></tbody>
                     </table>
                 </div>
 
                 <!-- Tarjetas de resumen de totales -->
-                <div class="row g-3 mt-3">
+                <div class="row g-3 mt-3 resumen-totales-fijo">
                     <div class="col-md-4">
                         <div class="card border-0 shadow-sm rounded-3 bg-danger-subtle">
                             <div class="card-body py-2">
@@ -176,9 +172,7 @@ error_reporting(E_ALL);
         </div>
     </main>
 
-    <!-- ══════════════════════════════════════════════════════════
-         SCRIPTS EXTERNOS
-    ══════════════════════════════════════════════════════════ -->
+    <!-- Scripts externos -->
     <script src="https://code.jquery.com/jquery-3.7.0.js"></script>
     <script src="https://cdn.datatables.net/1.13.6/js/jquery.dataTables.min.js"></script>
     <script src="https://cdn.datatables.net/1.13.6/js/dataTables.bootstrap5.min.js"></script>
@@ -186,9 +180,7 @@ error_reporting(E_ALL);
     <script src="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/js/select2.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
 
-    <!-- ══════════════════════════════════════════════════════════
-         MODALES (cada uno contiene su propio HTML + JS)
-    ══════════════════════════════════════════════════════════ -->
+    <!-- Modales -->
     <?php require_once __DIR__ . '/solicitudesCompra/enviarSolicituPorCorreoModel.php'; ?>
     <?php require_once __DIR__ . '/solicitudesCompra/editarSolicitud.php'; ?>
     <?php require_once __DIR__ . '/solicitudesCompra/ModalSolicitud.php'; ?>
@@ -198,23 +190,14 @@ error_reporting(E_ALL);
     <?php require_once __DIR__ . '/solicitudesCompra/imprimirModal.php'; ?>
     <?php require_once __DIR__ . '/solicitudesCompra/gestionarSolicitudModal.php'; ?>
 
-    <!-- ══════════════════════════════════════════════════════════
-         UTILIDADES GENERALES
-    ══════════════════════════════════════════════════════════ -->
     <script>
-        // Mayúsculas automáticas en inputs de texto y textareas
+        const URL_CONTROLADOR_SOLICITUD = '/myvet/app/controllers/solicitudesCompraController.php';
+
         document.querySelectorAll('input[type="text"], textarea').forEach(el => {
             el.addEventListener('input', function () {
                 this.value = this.value.toUpperCase();
             });
         });
-    </script>
-
-    <!-- ══════════════════════════════════════════════════════════
-         LISTADO DE SOLICITUDES
-    ══════════════════════════════════════════════════════════ -->
-    <script>
-        const URL_CONTROLADOR_SOLICITUD = '/myvet/app/controllers/solicitudesCompraController.php';
 
         $(document).ready(() => {
             cargarSolicitudes();
@@ -225,21 +208,14 @@ error_reporting(E_ALL);
             $('#fechaFin').on('change', cargarSolicitudes);
         });
 
-        /**
-         * Consulta las solicitudes al controlador y dibuja las filas.
-         */
         async function cargarSolicitudes() {
             try {
-                // ── 1. Leer filtros una sola vez ──
                 const almacen = $('#filtroAlmacen').val() || '';
                 const fechaInicio = $('#fechaInicio').val() || '';
                 const fechaFin = $('#fechaFin').val() || '';
                 const estado = $('#filtroEstado').val() || '';
                 const buscador = $('#buscadorGeneral').val() || '';
 
-                console.log("Almacén filtrado:", almacen);
-
-                // ── 2. Parámetros de la petición ──
                 const params = new URLSearchParams({
                     action: 'listarSolicitudes',
                     almacen,
@@ -249,29 +225,21 @@ error_reporting(E_ALL);
                     buscador
                 });
 
-                // ── 3. Acumuladores de gastos por estado ──
-                let totalAceptados = 0;   // RECIBIDA
-                let totalPendientes = 0;  // PENDIENTE
-                let totalProcesados = 0;  // PROCESADA
-                let totalCancelados = 0;  // CANCELADA / CANCELADO
-                let gastoTotal = 0;       // Suma global
+                let totalAceptados = 0;
+                let totalPendientes = 0;
+                let totalProcesados = 0;
+                let totalCancelados = 0;
+                let gastoTotal = 0;
 
-                // ── 4. Petición al backend ──
-                const res = await fetch(
-                    `/myvet/app/controllers/solicitudesCompraController.php?${params.toString()}`
-                );
+                const res = await fetch(`${URL_CONTROLADOR_SOLICITUD}?${params.toString()}`);
                 const data = await res.json();
 
-                console.log("Datos recibidos del servidor:", data);
-
-                // ── 5. Validar respuesta del backend ──
                 if (!data || data.success === false) {
-                    console.error('Backend error:', data?.message);
                     $('#tablaSolicitudes').html(
                         `<tr><td colspan="7" class="text-center text-danger py-4">
-                    <i class="bi bi-exclamation-triangle-fill me-1"></i>
-                    ${escapeHtml(data?.message || 'Error al cargar solicitudes')}
-                </td></tr>`
+                            <i class="bi bi-exclamation-triangle-fill me-1"></i>
+                            ${escapeHtml(data?.message || 'Error al cargar solicitudes')}
+                        </td></tr>`
                     );
                     actualizarResumenGastos(0, 0, 0, 0);
                     return;
@@ -280,20 +248,17 @@ error_reporting(E_ALL);
                 if (!Array.isArray(data.data) || data.data.length === 0) {
                     $('#tablaSolicitudes').html(
                         `<tr><td colspan="7" class="text-center text-secondary py-4">
-                    <i class="bi bi-inbox me-1"></i> No se encontraron registros
-                </td></tr>`
+                            <i class="bi bi-inbox me-1"></i> No se encontraron registros
+                        </td></tr>`
                     );
                     actualizarResumenGastos(0, 0, 0, 0);
                     return;
                 }
 
-                // ── 6. Construir filas ──
                 let tablaHTML = '';
                 data.data.forEach(s => {
-                    // 6.1 Folio
                     const folio = String(s.folio).padStart(5, '0');
 
-                    // 6.2 Fecha formateada
                     let fechaFormateada = s.fecha_creacion || '';
                     if (s.fecha_creacion) {
                         const date = new Date(String(s.fecha_creacion).replace(/\s/, 'T'));
@@ -307,7 +272,6 @@ error_reporting(E_ALL);
                         }
                     }
 
-                    // 6.3 Estado y faltantes
                     const tieneFaltantes = Number(s.faltantes) === 1 ? 1 : 0;
                     const status = String(s.estado || 'PENDIENTE').toUpperCase();
                     const textoFaltante = tieneFaltantes === 1 ? ' · FALTANTES' : '';
@@ -330,7 +294,6 @@ error_reporting(E_ALL);
                             break;
                     }
 
-                    // 6.4 Acumular costo según estado
                     const costo = parseFloat(s.costo_total || 0);
                     gastoTotal += costo;
 
@@ -351,111 +314,91 @@ error_reporting(E_ALL);
                             break;
                     }
 
-                    // 6.5 Botones de acción (cada uno con estilo e ícono distintivo de Bootstrap)
                     const botonFaltantes = tieneFaltantes === 1 ? `
-                <button type="button"
-                        class="btn btn-sm btn-warning text-dark fw-semibold shadow-sm"
-                        onclick="abrirModalAjuste(${Number(s.compra_id)}, '${escapeHtml(String(s.folio))}')"
-                        title="Ajustar faltantes de recepción">
-                    <i class="bi bi-box-seam-fill me-1"></i>Faltantes
-                </button>
-            ` : '';
+                        <button type="button"
+                                class="btn btn-sm btn-warning text-dark fw-semibold shadow-sm"
+                                onclick="abrirModalAjuste(${Number(s.compra_id)}, '${escapeHtml(String(s.folio))}')"
+                                title="Ajustar faltantes de recepción">
+                            <i class="bi bi-box-seam-fill me-1"></i>Faltantes
+                        </button>
+                    ` : '';
 
                     const botonesPendiente = status === 'PENDIENTE' ? `
-                <button type="button"
-                        class="btn btn-sm btn-warning shadow-sm"
-                        onclick="edS_abrirModalEditar(${s.id})"
-                        title="Editar solicitud">
-                    <i class="bi bi-pencil-square me-1"></i>Editar
-                </button>
-                <button type="button"
-                        class="btn btn-sm btn-outline-success  fw-semibold shadow-sm"
-                        onclick="gestionarSolicitud(${s.id})"
-                        title="Gestionar solicitud">
-                    <i class="bi bi-sliders me-1"></i>Procesar
-                </button>
-                <button type="button"
-                        class="btn btn-sm btn-outline-danger shadow-sm"
-                        onclick="eliminarSolicitud(${s.id})"
-                        title="Eliminar solicitud">
-                    <i class="bi bi-trash3-fill"></i>
-                </button>
-            ` : '';
+                        <button type="button"
+                                class="btn btn-sm btn-warning shadow-sm"
+                                onclick="edS_abrirModalEditar(${s.id})"
+                                title="Editar solicitud">
+                            <i class="bi bi-pencil-square me-1"></i>Editar
+                        </button>
+                        <button type="button"
+                                class="btn btn-sm btn-outline-success fw-semibold shadow-sm"
+                                onclick="gestionarSolicitud(${s.id})"
+                                title="Gestionar solicitud">
+                            <i class="bi bi-sliders me-1"></i>Procesar
+                        </button>
+                        <button type="button"
+                                class="btn btn-sm btn-outline-danger shadow-sm"
+                                onclick="eliminarSolicitud(${s.id})"
+                                title="Eliminar solicitud">
+                            <i class="bi bi-trash3-fill"></i>
+                        </button>
+                    ` : '';
 
                     const botonImprimir = `
-                <button type="button"
-                        class="btn btn-sm btn-primary shadow-sm"
-                        onclick="prepararImpresion(${s.id})"
-                        title="Imprimir solicitud">
-                    <i class="bi bi-printer-fill me-1"></i>Imprimir
-                </button>
-            `;
+                        <button type="button"
+                                class="btn btn-sm btn-primary shadow-sm"
+                                onclick="prepararImpresion(${s.id})"
+                                title="Imprimir solicitud">
+                            <i class="bi bi-printer-fill me-1"></i>Imprimir
+                        </button>
+                    `;
 
-                    // 6.6 Fila organizada
                     tablaHTML += `
-                <tr class="align-middle">
-                    <td class="fw-semibold text-primary text-nowrap">#${folio}</td>
-                    <td class="small text-secondary text-nowrap">${fechaFormateada}</td>
-                    <td class="small fw-medium text-uppercase">${escapeHtml(s.proveedor_nombre || 'Sin asignar')}</td>
-                    <td class="small text-uppercase">${escapeHtml(s.almacen_nombre || '—')}</td>
-                    <td class="text-end fw-semibold text-nowrap">
-                        $ ${costo.toLocaleString('es-MX', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-                    </td>
-                    <td class="text-center text-nowrap">
-                        <span class="badge rounded-pill ${claseEstado} px-2 py-1 text-uppercase">
-                            ${status}${textoFaltante}
-                        </span>
-                    </td>
-                    <td class="text-end text-nowrap">
-                        <div class="d-inline-flex flex-wrap justify-content-end gap-1">
-                            ${botonFaltantes}
-                            ${botonesPendiente}
-                            ${botonImprimir}
-                        </div>
-                    </td>
-                </tr>
-            `;
+                        <tr class="align-middle">
+                            <td class="fw-semibold text-primary text-nowrap">#${folio}</td>
+                            <td class="small text-secondary text-nowrap">${fechaFormateada}</td>
+                            <td class="small fw-medium text-uppercase">${escapeHtml(s.proveedor_nombre || 'Sin asignar')}</td>
+                            <td class="small text-uppercase">${escapeHtml(s.almacen_nombre || '—')}</td>
+                            <td class="text-end fw-semibold text-nowrap">
+                                $ ${costo.toLocaleString('es-MX', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                            </td>
+                            <td class="text-center text-nowrap">
+                                <span class="badge rounded-pill ${claseEstado} px-2 py-1 text-uppercase">
+                                    ${status}${textoFaltante}
+                                </span>
+                            </td>
+                            <td class="text-end text-nowrap">
+                                <div class="d-inline-flex flex-wrap justify-content-end gap-1">
+                                    ${botonFaltantes}
+                                    ${botonesPendiente}
+                                    ${botonImprimir}
+                                </div>
+                            </td>
+                        </tr>
+                    `;
                 });
 
-                // ── 7. Pintar tabla ──
                 $('#tablaSolicitudes').html(tablaHTML);
-
-                // ── 8. Log + resumen ──
-                console.log("💰 RESUMEN DE GASTOS:");
-                console.log("   Aceptados :", totalAceptados.toFixed(2));
-                console.log("   Pendientes:", totalPendientes.toFixed(2));
-                console.log("   Procesados:", totalProcesados.toFixed(2));
-                console.log("   Cancelados:", totalCancelados.toFixed(2));
-                console.log("   Total     :", gastoTotal.toFixed(2));
-
                 actualizarResumenGastos(totalAceptados, totalPendientes, totalCancelados, gastoTotal);
-
             } catch (error) {
                 console.error("Error crítico capturado en cargarSolicitudes:", error);
                 $('#tablaSolicitudes').html(
                     `<tr><td colspan="7" class="text-center text-danger py-4">
-                <i class="bi bi-x-octagon-fill me-1"></i>
-                Error al cargar solicitudes: ${escapeHtml(error.message || 'desconocido')}
-            </td></tr>`
+                        <i class="bi bi-x-octagon-fill me-1"></i>
+                        Error al cargar solicitudes: ${escapeHtml(error.message || 'desconocido')}
+                    </td></tr>`
                 );
                 actualizarResumenGastos(0, 0, 0, 0);
             }
-        } function actualizarResumenGastos(aceptados, pendientes, cancelados, total) {
-            const fmt = (n) => n.toLocaleString('es-MX', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+        }
 
-            // Si tienes elementos con estos IDs en tu HTML, se actualizarán automáticamente.
-            // Si no existen, no pasa nada (jQuery ignora .text() en selectores vacíos).
+        function actualizarResumenGastos(aceptados, pendientes, cancelados, total) {
+            const fmt = (n) => n.toLocaleString('es-MX', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
             $('#totalGastoAceptados').text(fmt(aceptados));
             $('#totalGastoPendientes').text(fmt(pendientes));
             $('#totalGastoCancelados').text(fmt(cancelados));
-            //  $('#totalGastoGeneral').text(fmt(total));
         }
-        /**
-         * Función auxiliar de Sanitización (Escape de Entidades HTML)
-         * Recibe una cadena de texto y reemplaza caracteres especiales peligrosos (<, >, &, ", ') por texto plano seguro.
-         * Protege la aplicación contra ataques Cross-Site Scripting (XSS) en caso de que los nombres contengan código malicioso.
-         */
-        // FUNCIÓN AUXILIAR REQUERIDA (Evita que el script se rompa)
+
         function escapeHtml(str) {
             if (!str) return '';
             return str.replace(/&/g, "&amp;")
@@ -465,7 +408,6 @@ error_reporting(E_ALL);
                 .replace(/'/g, "&#039;");
         }
 
-        // Select2 dentro del modal de nueva solicitud
         $('.select2-modal').select2({
             theme: 'bootstrap-5',
             dropdownParent: $('#modalSolicitud')
@@ -508,12 +450,7 @@ error_reporting(E_ALL);
             if (res.status === 'success') location.reload();
             else Swal.fire('Error', res.message, 'error');
         }
-    </script>
 
-    <!-- ══════════════════════════════════════════════════════════
-         LISTA DE PROVEEDORES (para modales)
-    ══════════════════════════════════════════════════════════ -->
-    <script>
         function actualizarListaProveedores() {
             fetch('egresosController.php?action=getProveedoresJSON')
                 .then(res => res.json())
@@ -529,7 +466,7 @@ error_reporting(E_ALL);
                 });
         }
     </script>
-
 </body>
+
 
 </html>

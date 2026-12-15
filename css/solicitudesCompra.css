@@ -1,83 +1,154 @@
+:root {
+    --primary-color: #1a5c37;
+    --accent-color: #28a745;
+    --bg-light: #f8f9fa;
+    --sidebar-width: 0px;
+}
 
-    :root {
-        --primary-color: #1a5c37;
-        --accent-color: #28a745;
-        --bg-light: #f8f9fa;
-        --sidebar-width: 0px;
-    }
+*,
+*::before,
+*::after {
+    box-sizing: border-box;
+}
 
-    body {
-      
-        font-family: 'Inter', sans-serif;
-       
-    }
+html,
+body {
+    height: 100%;
+    margin: 0;
+    padding: 0;
+    overflow: hidden;
+    font-family: 'Inter', sans-serif;
+}
 
+.main-content {
+    margin-left: var(--sidebar-width, 0px);
+    padding: 1.25rem;
+    height: 100dvh;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    transition: margin-left 0.3s ease, padding 0.3s ease;
+}
+
+.velo-tema {
+    flex: 1 1 auto;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 0.9rem;
+    overflow: hidden;
+}
+
+/* Encabezado y filtros mantienen su altura natural */
+.velo-tema>.row:first-child,
+.velo-tema>.glass-card:nth-child(2) {
+    flex-shrink: 0;
+}
+
+.text-1 {
+    color: var(--bg-light);
+}
+
+.glass-card {
+    border: 2px solid rgba(167, 167, 167, 0.7);
+    border-radius: 1.25rem;
+    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.03);
+}
+
+/* Tarjeta que contiene tabla + totales */
+.card-tabla-dinamica {
+    flex: 1 1 auto;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+}
+
+/* Solo la tabla hace scroll y absorbe todo el alto restante */
+.tabla-scroll-dinamica {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    overflow-x: auto;
+}
+
+/* Encabezado fijo con fondo sólido para evitar transparencia al hacer scroll */
+.tabla-scroll-dinamica thead th,
+.table thead th {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    background-color: var(--bg-light);
+    color: #6c757d;
+    text-transform: uppercase;
+    font-size: 0.8rem;
+    font-weight: 700;
+    border-bottom: 2px solid #dee2e6;
+}
+
+/* Tarjetas de totales fijas al fondo */
+.resumen-totales-fijo {
+    flex-shrink: 0;
+}
+
+.badge-status {
+    padding: 0.6em 1.2em;
+    font-weight: 600;
+    letter-spacing: 0.5px;
+    text-transform: uppercase;
+    font-size: 0.75rem;
+}
+
+.btn-add {
+    background-color: var(--primary-color);
+    color: white;
+    border-radius: 50px;
+    padding: 10px 24px;
+    font-weight: 600;
+    box-shadow: 0 4px 15px rgba(26, 92, 55, 0.2);
+    transition: all 0.3s;
+}
+
+.btn-add:hover {
+    background-color: #14462a;
+    color: white;
+    transform: translateY(-2px);
+}
+
+.modal-content {
+    border-radius: 1.5rem;
+    overflow: hidden;
+}
+
+@media (max-width: 768px) {
     .main-content {
         margin-left: 0;
-        padding: 2.5rem;
-        min-height: 100vh;
-        transition: all 0.3s;
+        padding: 0.85rem;
     }
-    .text-1{
-        color:var(--bg-light);
+}
 
-    }
+@media print {
 
-    .glass-card {
-      
-        border:2px solid rgba(167, 167, 167, 0.7);
-        border-radius: 1.25rem;
-        box-shadow: 0 4px 20px rgba(0, 0, 0, 0.03);
-    }
-
-    .badge-status {
-        padding: 0.6em 1.2em;
-        font-weight: 600;
-        letter-spacing: 0.5px;
-        text-transform: uppercase;
-        font-size: 0.75rem;
+    html,
+    body,
+    .main-content,
+    .velo-tema,
+    .card-tabla-dinamica,
+    .tabla-scroll-dinamica {
+        height: auto !important;
+        overflow: visible !important;
     }
 
-    .table thead th {
-        background-color: transparent;
-        color: #999999;
-        text-transform: uppercase;
-        font-size: 0.8rem;
-        font-weight: 700;
-        border-bottom: 2px solid #f1f5f9;
+    body * {
+        visibility: hidden;
     }
 
-    .btn-add {
-        background-color: var(--primary-color);
-        color: white;
-        border-radius: 50px;
-        padding: 10px 24px;
-        font-weight: 600;
-        box-shadow: 0 4px 15px rgba(26, 92, 55, 0.2);
-        transition: all 0.3s;
+    #areaImpresion,
+    #areaImpresion * {
+        visibility: visible;
     }
 
-    .btn-add:hover {
-        background-color: #14462a;
-        color: white;
-        transform: translateY(-2px);
-    }
-
-    .modal-content {
-        border-radius: 1.5rem;
-        
-        overflow: hidden;
-    }
-
-    @media (max-width: 768px) {
-        .main-content {
-            margin-left: 0;
-            padding: 1.5rem;
-        }
-    }
-   @media print {
-    body * { visibility: hidden; }
-    #areaImpresion, #areaImpresion * { visibility: visible; }
     #areaImpresion {
         position: absolute;
         left: 0;
@@ -86,5 +157,10 @@
         margin: 0;
         padding: 20px;
     }
-    .modal-header, .modal-footer, .btn-close { display: none !important; }
+
+    .modal-header,
+    .modal-footer,
+    .btn-close {
+        display: none !important;
+    }
 }

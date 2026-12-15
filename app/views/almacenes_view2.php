@@ -49,6 +49,7 @@
             margin: 0;
             padding: 0;
             width: 100%;
+            height: 100%;
             overflow-x: hidden;
         }
 
@@ -67,10 +68,118 @@
             pointer-events: auto;
         }
 
+        /* ===== Cadena flex para que la tabla llene la pantalla ===== */
+
         .main-content {
             width: 100%;
             padding: 1rem;
             transition: padding-left .3s ease;
+            height: 100vh;
+            /* 👈 ocupa toda la altura */
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        .velo-tema {
+            flex: 1 1 auto;
+            display: flex;
+            flex-direction: column;
+            min-height: 0;
+            /* 🔑 clave para scroll interno */
+        }
+
+        /* Cabecera (título + micro-cards) no crece */
+        .velo-tema>.d-flex.justify-content-between {
+            flex-shrink: 0;
+        }
+
+        /* La card (filtros + tabla) ocupa todo lo que sobra */
+        .velo-tema>.card {
+            flex: 1 1 auto;
+            display: flex;
+            flex-direction: column;
+            min-height: 0;
+            overflow: hidden;
+        }
+
+        /* La fila de filtros/buscador/acciones no crece */
+        .velo-tema>.card>.row {
+            flex-shrink: 0;
+        }
+
+        /* ===== Cadena flex para que la tabla llene hasta abajo ===== */
+        .main-content {
+            width: 100%;
+            height: 100dvh;
+            min-height: 100vh;
+            padding: 1rem;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        .velo-tema {
+            flex: 1 1 auto;
+            display: flex;
+            flex-direction: column;
+            min-height: 0;
+            height: 100%;
+        }
+
+        /* Cabecera (título + micro-cards) no crece */
+        .velo-tema>.d-flex.justify-content-between {
+            flex-shrink: 0;
+        }
+
+        /* La card (filtros + tabla) ocupa todo el alto restante */
+        .velo-tema>.card {
+            flex: 1 1 auto;
+            display: flex;
+            flex-direction: column;
+            min-height: 0;
+            overflow: hidden;
+            margin-bottom: 0;
+        }
+
+        /* Fila de filtros/buscador/acciones no crece */
+        .velo-tema>.card>.row {
+            flex-shrink: 0;
+        }
+
+        /* Contenedor de tabla: llena el resto de la card y hace scroll */
+        .tabla-scroll {
+            flex: 1 1 auto;
+            min-height: 0;
+            height: 100%;
+            overflow-y: auto;
+            overflow-x: auto;
+            background: #fff;
+            border-radius: 0.5rem;
+        }
+
+        /* Cabecera fija dentro del scroll */
+        .tabla-scroll .sticky-header th {
+            position: sticky;
+            top: 0;
+            z-index: 2;
+        }
+
+        /* Si DataTables envuelve la tabla */
+        .tabla-scroll>.dataTables_wrapper {
+            display: flex;
+            flex-direction: column;
+            height: 100%;
+            min-height: 0;
+        }
+
+        .tabla-scroll>.dataTables_wrapper .row:last-child {
+            margin-top: auto;
+        }
+
+        .tabla-scroll table {
+            width: 100%;
+            margin-bottom: 0 !important;
         }
     </style>
 </head>

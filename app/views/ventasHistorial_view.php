@@ -162,12 +162,11 @@
                     </div>
                 </div>
 
-                <div class="scroll-table shadow-sm">
-                    <div class="table-responsive" style="max-height: 60vh;">
-                        <table class="table table-hover  table-striped align-middle mb-0" id="tablaVentas">
-                            <thead>
+                <div class="scroll-table shadow-sm d-flex flex-column">
+                    <div class="table-responsive" style="max-height: 60vh; overflow-y: auto;">
+                        <table class="table table-hover table-striped align-middle mb-0" id="tablaVentas">
+                            <thead class="sticky-top bg-white shadow-sm" style="top: 0; z-index: 10;">
                                 <tr>
-
                                     <th class="ps-3">Fecha</th>
                                     <th>Folio</th>
                                     <th>Almacén</th>
@@ -182,6 +181,16 @@
                             </thead>
                             <tbody></tbody>
                         </table>
+                    </div>
+
+                    <div id="totalesPegados"
+                        class="bg-light border-top border-dark px-3 py-2 small fw-bold d-flex flex-wrap align-items-center justify-content-between gap-3 flex-shrink-0">
+                        <span class="text-uppercase text-dark">Totales</span>
+                        <div class="d-flex flex-wrap align-items-center gap-4">
+                            <span class="card-title-text text-dark" id="tot_vendido">Total: $0.00</span>
+                            <span class="text-success" id="tot_cobrado">Cobrado: $0.00</span>
+                            <span class="text-danger" id="tot_deuda">Por Cobrar: $0.00</span>
+                        </div>
                     </div>
                 </div>
 
@@ -284,7 +293,6 @@
     <?php require_once __DIR__ . '/ventasHistorialModales/modalSolicitudCancelacion.php'; ?>
     <?php require_once __DIR__ . '/ventasHistorialModales/verDetalleModal.php'; ?>
     <?php require_once __DIR__ . '/entregasComponets/modalEntregaVentas.php'; ?>
-    <?php require_once __DIR__ . '/cotizacionesModales/agregarPoductoModal.php'; ?>
 
     <script>
         let modalCancelarVenta;
@@ -521,20 +529,34 @@
     *
     * @returns {Promise<void>}
     */
-        async function getVentas() {
+        function formatearFechaHora(valor) {
+            if (!valor) return '-';
 
-            /* ------------------------------------------------------------------
-               1. ESTADO DE CARGA
-               ------------------------------------------------------------------ */
+            const texto = String(valor).trim();
+            const match = texto.match(/^(\d{4})-(\d{2})-(\d{2})(?:[T\s](\d{2}):(\d{2})(?::(\d{2}))?)?/);
+
+            if (match) {
+                const [, anio, mes, dia, horas = '00', minutos = '00'] = match;
+                return `${dia}/${mes}/${anio} ${horas}:${minutos}`;
+            }
+
+            const fechaObj = new Date(texto);
+            if (Number.isNaN(fechaObj.getTime())) return texto;
+
+            const dia = String(fechaObj.getDate()).padStart(2, '0');
+            const mes = String(fechaObj.getMonth() + 1).padStart(2, '0');
+            const anio = fechaObj.getFullYear();
+            const horas = String(fechaObj.getHours()).padStart(2, '0');
+            const minutos = String(fechaObj.getMinutes()).padStart(2, '0');
+
+            return `${dia}/${mes}/${anio} ${horas}:${minutos}`;
+        }
+        async function getVentas() {
             $('#pageLoader').removeClass('oculto');
             $('#loader').removeClass('d-none');
 
-            /* ------------------------------------------------------------------
-               2. PARÁMETROS DE BÚSQUEDA (desde los filtros del DOM)
-               ------------------------------------------------------------------ */
             const params = new URLSearchParams({
                 action: 'listar',
-                // <--- Nuevo parámetro para el ID de venta
                 f_search: $('#f_search').val(),
                 f_rango: $('#f_rango').val(),
                 f_inicio: $('#f_ini').val(),
@@ -547,26 +569,17 @@
             });
 
             try {
-
-                /* --------------------------------------------------------------
-                   3. PETICIÓN AL BACKEND
-                   -------------------------------------------------------------- */
                 const res = await fetch(`${URL_CONTROLLER}?${params.toString()}`);
-                const data = await res.json();
-                //<td class="ps-3 small">${v.id}</td>
+                const rawData = await res.json();
+                const data = Array.isArray(rawData)
+                    ? rawData
+                    : (Array.isArray(rawData?.data) ? rawData.data : []);
 
-                /* Acumuladores para la fila de totales */
                 let totalVendido = 0;
                 let deuda = 0;
+                const rolAct = <?= intval($rol ?? 2) ?>;
 
-                /* --------------------------------------------------------------
-                   4. RENDER DE CADA FILA
-                   -------------------------------------------------------------- */
-                $('#tablaVentas tbody').html(data.map(v => {
-
-                    /* --- Totales por venta ------------------------------------
-                       Las ventas canceladas no muestran montos.
-                    --------------------------------------------------------- */
+                const filasHTML = data.map(v => {
                     let total = 0;
                     let pagado = 0;
 
@@ -577,139 +590,98 @@
 
                     let saldo = total - pagado;
 
-                    /* Solo las ventas ACTIVAS suman a los totales globales */
                     if (v.estado_general == 'activa') {
                         totalVendido += total;
                         deuda += (total - pagado);
                     }
 
-                    /* --- Badge de estado de cobro ------------------------------ */
+                    const fechaFormateada = formatearFechaHora(v.fecha);
+
                     let badgeCobro = (saldo <= 0)
                         ? '<span class="text-success small fw-bold"><i class="bi bi-check-circle"></i> Pagado</span>'
                         : `<span class="text-danger small fw-bold">Debe: $${saldo.toFixed(2)}</span>`;
 
-                    /* --- Badge de estado de entrega ------------------------------ */
                     let entrega = (v.estado_general == 'activa')
                         ? `<span class="badge ${v.estado_entrega == 'entregado' ? 'bg-success'
                             : v.estado_entrega == 'parcial' ? 'bg-warning card-title-text'
                                 : 'bg-danger'
                         }">
-                       ${v.estado_entrega.toUpperCase()}
-                   </span>`
+                    ${v.estado_entrega.toUpperCase()}
+                </span>`
                         : '<span class="text-danger small fw-bold"><i class="bi bi-check-circle"></i> Cancelado</span>';
 
-                    /* --- Columna de factura (solo ventas activas) --------------- */
                     let factura = (v.estado_general == 'activa')
                         ? `${v.factura}
-                   <button type="button"
-                           class="btn btn-link text-primary p-1 "
-                           onclick="modalFactura(${v.id},${v.factura})"
-                           title="Agregar Factura">
-                       <i class="bi bi-pencil-square me-2"></i>
-                   </button>`
+                    <button type="button"
+                            class="btn btn-link text-primary p-1 "
+                            onclick="modalFactura(${v.id},${v.factura})"
+                            title="Agregar Factura">
+                        <i class="bi bi-pencil-square me-2"></i>
+                    </button>`
                         : '';
-
-                    /* --- Botón de cancelar según rol --------------------------- */
-                    let rolAct = <?= $rol ?>;
 
                     let botonCancelar = rolAct <= 2
                         ? `<button type="button"
-                           class="btn btn-glass-danger rounded-3  d-inline-flex align-items-center justify-content-center"
-                           onclick="abrirModalCancelacion('${v.id}','${v.folio}')"
-                           data-bs-toggle="tooltip"
-                           data-bs-placement="top"
-                           title="Cancelar Venta">
-                       <i class="bi bi-x-circle-fill fs-6"></i>
-                   </button>
-
-                   <style>
-                   .btn-glass-danger {
-                       width: 36px;
-                       height: 36px;
-                       background-color: rgba(255, 255, 255, 0.1);
-                       color: #090356;
-                       transition: all 0.2s ease-in-out;
-                   }
-
-                   .btn-glass-danger:hover {
-                       background-color: rgba(220, 53, 69, 0.25);
-                       color: #2a54b0;
-                       transform: scale(1.08);
-                   }
-                   </style>`
+                            class="btn btn-glass-danger rounded-3  d-inline-flex align-items-center justify-content-center"
+                            onclick="abrirModalCancelacion('${v.id}','${v.folio}')"
+                            data-bs-toggle="tooltip"
+                            data-bs-placement="top"
+                            title="Cancelar Venta">
+                        <i class="bi bi-x-circle-fill fs-6"></i>
+                    </button>`
                         : `<button type="button"
-                           class="btn btn-glass-danger rounded-3  d-inline-flex align-items-center justify-content-center"
-                           onclick="abrirModalSolicitudCancelacion('${v.id}')"
-                           data-bs-toggle="tooltip"
-                           data-bs-placement="top"
-                           title="Cancelar Venta">
-                       <i class="bi bi-x-circle-fill fs-6"></i>
-                   </button>
+                            class="btn btn-glass-danger rounded-3  d-inline-flex align-items-center justify-content-center"
+                            onclick="abrirModalSolicitudCancelacion('${v.id}')"
+                            data-bs-toggle="tooltip"
+                            data-bs-placement="top"
+                            title="Cancelar Venta">
+                        <i class="bi bi-x-circle-fill fs-6"></i>
+                    </button>`;
 
-                   <style>
-                   .btn-glass-danger {
-                       width: 36px;
-                       height: 36px;
-                       background-color: rgba(255, 255, 255, 0.1);
-                       color: #dc3545;
-                       transition: all 0.2s ease-in-out;
-                   }
-
-                   .btn-glass-danger:hover {
-                       background-color: rgba(220, 53, 69, 0.25);
-                       color: #b02a37;
-                       transform: scale(1.08);
-                   }
-                   </style>`;
-
-                    /* --- Menú de acciones (solo ventas activas) -----------------
-                       Editar · Imprimir Ticket · Ticket Formal · Cancelar
-                    ------------------------------------------------------------- */
                     let cancelada = (v.estado_general == 'activa')
                         ? `<div class="btn-group" role="group">
-                       <button type="button"
-                               class="btn btn-link text-secondary btn-sm px-3  dropdown-toggle remove-caret"
-                               data-bs-toggle="dropdown"
-                               aria-expanded="false"
-                               data-bs-toggle="tooltip"
-                               data-bs-placement="top"
-                               title="Más opciones">
-                           <i class="bi bi-three-dots fs-5"></i>
-                       </button>
+                        <button type="button"
+                                class="btn btn-link text-secondary btn-sm px-3  dropdown-toggle remove-caret"
+                                data-bs-toggle="dropdown"
+                                aria-expanded="false"
+                                data-bs-toggle="tooltip"
+                                data-bs-placement="top"
+                                title="Más opciones">
+                            <i class="bi bi-three-dots fs-5"></i>
+                        </button>
 
-                       <ul class="dropdown-menu dropdown-menu-end shadow-lg  rounded-4 p-2 mt-2 animated--fade-in"
-                           style="min-width: 220px;">
-                           <li>
-                               <button class="dropdown-item py-2 px-3 rounded-3 d-flex align-items-center fw-semibold card-title-text hover-bg-light"
-                                       onclick="gestionarSolicitud(${v.id})">
-                                   <i class="bi bi-pencil-square me-2 text-primary fs-6"></i> Editar
-                               </button>
-                           </li>
+                        <ul class="dropdown-menu dropdown-menu-end shadow-lg  rounded-4 p-2 mt-2 animated--fade-in"
+                            style="min-width: 220px;">
+                            <li>
+                                <button class="dropdown-item py-2 px-3 rounded-3 d-flex align-items-center fw-semibold card-title-text hover-bg-light"
+                                        onclick="gestionarSolicitud(${v.id})">
+                                    <i class="bi bi-pencil-square me-2 text-primary fs-6"></i> Editar
+                                </button>
+                            </li>
 
-                           <li><hr class="dropdown-divider my-2 opacity-25"></li>
+                            <li><hr class="dropdown-divider my-2 opacity-25"></li>
 
-                           <li>
-                               <a class="dropdown-item py-2 px-3 rounded-3 d-flex align-items-center text-secondary hover-primary"
-                                  href="/myvet/app/backend/ventas/ticket_venta.php?id=${v.id}"
-                                  target="_blank">
-                                   <i class="bi bi-receipt me-2 text-primary"></i> Imprimir Ticket
-                               </a>
-                           </li>
+                            <li>
+                                <a class="dropdown-item py-2 px-3 rounded-3 d-flex align-items-center text-secondary hover-primary"
+                                   href="/myvet/app/backend/ventas/ticket_venta.php?id=${v.id}"
+                                   target="_blank">
+                                    <i class="bi bi-receipt me-2 text-primary"></i> Imprimir Ticket
+                                </a>
+                            </li>
 
-                           <li>
-                               <a class="dropdown-item py-2 px-3 rounded-3 d-flex align-items-center text-secondary hover-info"
-                                  href="/myvet/app/backend/ventas/ticketFormal.php?id=${v.id}"
-                                  target="_blank">
-                                   <i class="bi bi-file-earmark-check me-2 card-title-text"></i> Ticket Formal
-                               </a>
-                           </li>
-                       </ul>
-                   </div>${botonCancelar}`
+                            <li>
+                                <a class="dropdown-item py-2 px-3 rounded-3 d-flex align-items-center text-secondary hover-info"
+                                   href="/myvet/app/backend/ventas/ticketFormal.php?id=${v.id}"
+                                   target="_blank">
+                                    <i class="bi bi-file-earmark-check me-2 card-title-text"></i> Ticket Formal
+                                </a>
+                            </li>
+                        </ul>
+                    </div>${botonCancelar}`
                         : ``;
 
-                    /* --- Fila completa ----------------------------------------- */
                     return `<tr>
-                <td class="ps-3 small">${v.fecha}</td>
+                <td class="ps-3 small">${fechaFormateada}</td>
                 <td class="fw-bold">${v.folio}</td>
                 <td><span class="badge bg-light text-dark border fw-normal">${v.almacen_nombre}</span></td>
                 <td><div class="small fw-bold">${v.vendedor}</div></td>
@@ -734,60 +706,22 @@
                             <i class="bi bi-eye fs-5"></i>
                         </button>
 
-                        <style>
-                        .btn-glass-eye {
-                            width: 36px;
-                            height: 36px;
-                            background-color: rgba(13, 110, 253, 0.08);
-                            color: #0d6efd;
-                            transition: all 0.2s ease-in-out;
-                        }
-
-                        .btn-glass-eye:hover {
-                            background-color: rgba(13, 110, 253, 0.2);
-                            color: #0a58ca;
-                            transform: scale(1.08);
-                        }
-                        </style>
-
                         ${cancelada}
                     </div>
                 </td>
             </tr>`;
-                }).join(''));
+                }).join('');
 
-                /* --------------------------------------------------------------
-                   5. FILA DE TOTALES
-                   Fila de totales corregida (sin 'v.almacen_nombre' para evitar errores)
-                   -------------------------------------------------------------- */
-                let totales = `<tr class="table-light fw-bold border-top border-dark">
-            <td class="ps-3 small"></td>
-            <td class="fw-bold">TOTALES</td>
-            <td></td>
-            <td></td>
-            <td></td>
-            <td class="card-title-text">Total: $${totalVendido.toFixed(2)}</td>
-            <td class="text-success">Cobrado: $${(totalVendido - deuda).toFixed(2)}</td>
-            <td class="text-danger">Por Cobrar: $${deuda.toFixed(2)}</td>
-            <td></td>
-            <td></td>
-        </tr>`;
+                $('#tablaVentas tbody').html(filasHTML);
 
-                // CORRECCIÓN AQUÍ: Agregamos la fila al final del tbody usando .append() sin .join()
-                $('#tablaVentas tbody').append(totales);
+                const cobrado = totalVendido - deuda;
+                $('#tot_vendido').text(`Total: $${totalVendido.toFixed(2)}`);
+                $('#tot_cobrado').text(`Cobrado: $${cobrado.toFixed(2)}`);
+                $('#tot_deuda').text(`Por Cobrar: $${deuda.toFixed(2)}`);
 
             } catch (e) {
-
-                /* --------------------------------------------------------------
-                   6. MANEJO DE ERRORES
-                   -------------------------------------------------------------- */
                 console.error("Error al cargar ventas:", e);
-
             } finally {
-
-                /* --------------------------------------------------------------
-                   7. SIEMPRE: ocultar loaders
-                   -------------------------------------------------------------- */
                 $('#loader').addClass('d-none');
 
                 setTimeout(() => {

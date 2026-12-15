@@ -7,7 +7,13 @@
     <title>Mermas | Control de Inventario</title>
     <link rel="icon" type="image/png" href="/myvet/public/assets/logo.png">
     <link rel="shortcut icon" href="/myvet/public/assets/logo.ico" type="image/x-icon">
+    <!-- CSS DataTables Bootstrap 5 -->
 
+
+    <!-- ✅ Select2 CSS + Tema Bootstrap 5 (van DESPUÉS de Bootstrap) -->
+    <link href="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/css/select2.min.css" rel="stylesheet" />
+    <link href="https://cdn.jsdelivr.net/npm/select2-bootstrap-5-theme@1.3.0/dist/select2-bootstrap-5-theme.min.css"
+        rel="stylesheet" />
     <!-- CSS Frameworks & Iconos -->
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
@@ -302,6 +308,11 @@
 
     <!-- LIBRERÍAS JAVASCRIPT REQUERIDAS (ORDEN CRÍTICO) -->
     <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+
+    <!-- ✅ Select2 JS + i18n español -->
+    <script src="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/js/select2.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/js/i18n/es.js"></script>
+
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
     <script src="https://cdn.datatables.net/1.13.6/js/jquery.dataTables.min.js"></script>
     <script src="https://cdn.datatables.net/1.13.6/js/dataTables.bootstrap5.min.js"></script>
@@ -309,10 +320,39 @@
 
     <!-- SCRIPT PRINCIPAL UNIFICADO -->
     <script>
+
         const baseUrlMermas = '/myvet/app/controllers/mermasController.php';
         let tablaMermas;
 
         $(document).ready(function () {
+            // =========================================================================
+            // 0. INICIALIZAR SELECT2 EN TODOS LOS SELECTS
+            // =========================================================================
+
+            // Helper para (re)inicializar un select con Select2 de forma segura
+            function initSelect2(el, extraOpts) {
+                const $el = $(el);
+                // Si ya estaba inicializado, lo destruimos para no duplicar el widget
+                if ($el.data('select2')) {
+                    $el.select2('destroy');
+                }
+                $el.select2(Object.assign({
+                    theme: 'bootstrap-5',
+                    width: '100%',
+                    language: 'es',
+                    placeholder: 'Seleccione...',
+                    allowClear: false
+                }, extraOpts || {}));
+            }
+
+            // Inicializar TODOS los selects de la vista de una sola vez
+            initSelect2('#merma_almacen');
+            initSelect2('#merma_producto');
+            initSelect2('#merma_lote');
+            initSelect2('#f_almacen');
+            initSelect2('#f_tipo_merma');
+            initSelect2('#f_rango');
+            initSelect2('select[name="tipo_merma"]');
             // =========================================================================
             // 1. INICIALIZACIÓN DE DATATABLES
             // =========================================================================
@@ -457,8 +497,8 @@
 
             $('#btnLimpiarFiltros').on('click', function () {
                 $('#f_search').val('');
-                $('#f_almacen').val('0');
-                $('#f_tipo_merma').val('');
+                $('#f_almacen').val('0').trigger('change');       // 👈 trigger añadido
+                $('#f_tipo_merma').val('').trigger('change');     // 👈 trigger añadido
                 $('#f_rango').val('todos').trigger('change');
                 $('#f_inicio, #f_fin').val('');
                 tablaMermas.ajax.reload();
@@ -475,53 +515,68 @@
             const form = document.getElementById('formMerma');
 
             if (almacenSelect) {
-                almacenSelect.addEventListener('change', async function () {
+                $(almacenSelect).on('change', async function () {
                     const almacenId = this.value;
                     if (!almacenId) return resetForm();
-                    productoSelect.innerHTML = '<option>Cargando...</option>';
-                    productoSelect.disabled = true;
+
+                    // Mostrar "Cargando..." y deshabilitar Select2
+                    productoSelect.innerHTML = '<option value="">Cargando...</option>';
+                    initSelect2(productoSelect, { placeholder: 'Cargando...' });
+                    $(productoSelect).prop('disabled', true).trigger('change.select2');
 
                     try {
                         const response = await fetch(`${baseUrlMermas}?action=obtenerProductosAlmacen&almacen_id=${almacenId}`);
                         const productos = await response.json();
+
+                        // Reconstruir opciones
                         productoSelect.innerHTML = '<option value="">Seleccione producto</option>';
                         productos.forEach(p => {
                             const option = new Option(`${p.sku} - ${p.nombre} (Stock: ${p.stock})`, p.id);
                             productoSelect.appendChild(option);
                         });
+
+                        // Habilitar y reinicializar Select2
                         productoSelect.disabled = false;
+                        initSelect2(productoSelect, { placeholder: 'Seleccione producto' });
                     } catch (e) {
-                        productoSelect.innerHTML = '<option>Error al cargar</option>';
+                        productoSelect.innerHTML = '<option value="">Error al cargar</option>';
+                        initSelect2(productoSelect, { placeholder: 'Error al cargar' });
                     }
                 });
             }
 
             if (productoSelect) {
-                productoSelect.addEventListener('change', async function () {
+                $(productoSelect).on('change', async function () {
                     const productoId = this.value;
                     const almacenId = almacenSelect.value;
                     if (!productoId || !almacenId) return resetLotes();
-                    loteSelect.innerHTML = '<option>Cargando...</option>';
-                    loteSelect.disabled = true;
+
+                    loteSelect.innerHTML = '<option value="">Cargando...</option>';
+                    initSelect2(loteSelect, { placeholder: 'Cargando...' });
+                    $(loteSelect).prop('disabled', true).trigger('change.select2');
 
                     try {
                         const response = await fetch(`${baseUrlMermas}?action=obtenerLotes&producto_id=${productoId}&almacen_id=${almacenId}`);
                         const lotes = await response.json();
+
                         loteSelect.innerHTML = '<option value="">Seleccione lote</option>';
                         lotes.forEach(l => {
                             const option = new Option(`${l.codigo_lote} (Disp: ${l.cantidad_actual})`, l.id);
                             option.dataset.stock = l.cantidad_actual;
                             loteSelect.appendChild(option);
                         });
+
                         loteSelect.disabled = false;
+                        initSelect2(loteSelect, { placeholder: 'Seleccione lote' });
                     } catch (e) {
-                        loteSelect.innerHTML = '<option>Error al cargar</option>';
+                        loteSelect.innerHTML = '<option value="">Error al cargar</option>';
+                        initSelect2(loteSelect, { placeholder: 'Error al cargar' });
                     }
                 });
             }
 
             if (loteSelect) {
-                loteSelect.addEventListener('change', function () {
+                $(loteSelect).on('change', function () {
                     const selectedOption = this.selectedOptions[0];
                     const stock = parseFloat(selectedOption?.dataset.stock || 0);
                     stockSpan.textContent = stock.toLocaleString('es-MX', { minimumFractionDigits: 2 });
@@ -533,6 +588,7 @@
                 if (productoSelect) {
                     productoSelect.innerHTML = '<option value="">Seleccione almacén</option>';
                     productoSelect.disabled = true;
+                    initSelect2(productoSelect, { placeholder: 'Seleccione almacén' });
                 }
                 resetLotes();
                 if (stockSpan) stockSpan.textContent = '0';
@@ -542,6 +598,7 @@
                 if (loteSelect) {
                     loteSelect.innerHTML = '<option value="">Seleccione producto</option>';
                     loteSelect.disabled = true;
+                    initSelect2(loteSelect, { placeholder: 'Seleccione producto' });
                 }
             }
 
