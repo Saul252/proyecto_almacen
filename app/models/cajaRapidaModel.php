@@ -90,13 +90,25 @@ class cajaRapidaModel
             $total = $subtotal - $descuento;
 
             // 2. GENERACIÓN DE FOLIO (VCR-01, VCR-02...)
-            $resFolio = $conexion->query("SELECT MAX(id) as ultimo_id FROM ventas");
-            $filaFolio = $resFolio->fetch_assoc();
-            $proximo_id = ($filaFolio['ultimo_id'] ?? 0) + 1;
-            $folio = "VCR-" . str_pad($proximo_id, 2, "0", STR_PAD_LEFT);
-
-            // Asumimos el almacén del primer producto del carrito para la cabecera
             $id_almacen_vta = intval($carrito[0]['almacen_id'] ?? 0);
+
+            // 2. GENERACIÓN DE FOLIO POR ALMACÉN (VCR-01, VCR-02...)
+            $stmtF = $conexion->prepare("
+    SELECT COALESCE(MAX(CAST(SUBSTRING(id, 5) AS UNSIGNED)), 0) AS ultimo_folio
+    FROM ventas
+    WHERE almacen_id = ?
+     
+    FOR UPDATE
+");
+            $stmtF->bind_param("i", $id_almacen_vta);
+            $stmtF->execute();
+            $filaFolio = $stmtF->get_result()->fetch_assoc();
+            $stmtF->close();
+
+            $proximo_folio = intval($filaFolio['ultimo_folio'] ?? 0) + 1;
+            $folio = "VCR-" . str_pad($proximo_folio, 2, "0", STR_PAD_LEFT);
+            // Asumimos el almacén del primer producto del carrito para la cabecera
+
 
             $estado_entrega_vta = ($total_entregado_global >= $total_vendido_global) ? 'entregado' : (($total_entregado_global > 0) ? 'parcial' : 'pendiente');
             $estado_pago = ($monto_pagado >= floatval(number_format($total, 2, '.', ''))) ? 'pagado' : (($monto_pagado > 0) ? 'parcial' : 'pendiente');

@@ -372,7 +372,7 @@ error_reporting(E_ALL);
     <?php require_once __DIR__ . '/cotizacionesModales/editarCotizacion.php'; ?>
     <?php require_once __DIR__ . '/cotizacionesModales/ModalCotizacion.php'; ?>
     <?php require_once __DIR__ . '/cotizacionesModales/nuevoClienteModal.php'; ?>
-    <?php require_once __DIR__ . '/cotizacionesModales/agregarPoductoModal.php'; ?>
+
     <?php require_once __DIR__ . '/egresosComponets/modalProveedoresCompra.php'; ?>
     <?php require_once __DIR__ . '/cotizacionesModales/imprimirCotizacion.php'; ?>
 
@@ -591,6 +591,7 @@ error_reporting(E_ALL);
                     console.error('[COT] Respuesta no JSON:', texto.substring(0, 500));
                     throw new Error('El servidor no devolvió JSON válido');
                 }
+                console.log(data);
 
                 // 🔥 FIX: tolerante a múltiples formatos
                 let lista = null;
@@ -631,8 +632,16 @@ error_reporting(E_ALL);
 
                         const fecha = s.fecha ? new Date(s.fecha) : null;
                         const fechaFormateada = (fecha && !isNaN(fecha))
-                            ? fecha.toLocaleDateString('es-MX') + ' ' +
-                            fecha.toLocaleTimeString('es-MX', { hour: '2-digit', minute: '2-digit' })
+                            ? fecha.toLocaleDateString('es-MX', {
+                                day: '2-digit',
+                                month: '2-digit',
+                                year: 'numeric'
+                            }) + ' ' +
+                            fecha.toLocaleTimeString('es-MX', {
+                                hour: '2-digit',
+                                minute: '2-digit',
+                                hour12: false
+                            })
                             : 'Sin fecha';
 
                         const status = (s.estado || 'PENDIENTE').toUpperCase();
@@ -650,7 +659,7 @@ error_reporting(E_ALL);
 
                         tablahtml += `
                     <tr>
-                        <td><span class="card-title-text fw-bold">#${id}</span></td>
+                        <td><span class="card-title-text fw-bold">#${s.folio || id}</span></td>
                         <td class="text-body-secondary small">${fechaFormateada}</td>
                         <td class="fw-medium">${clienteNombre}</td>
                         <td><span class="card-title-text border">${almacenNombre}</span></td>
