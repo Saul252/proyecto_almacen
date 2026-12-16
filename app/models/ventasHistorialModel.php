@@ -260,7 +260,22 @@ class VentaHistorialModel
         }
 
         // Consulta limpia: Únicamente historial_pagos y ventas
-        $sql = "SELECT hit.*, 
+        $sql = "SELECT hit.id,
+               hit.venta_id,
+               hit.almacen_id,
+               hit.folio AS folio_pago,
+               hit.usuario_id,
+               CASE
+    WHEN v.folio LIKE 'VCR-%' THEN LEAST(v.total, hit.monto)
+    ELSE hit.monto
+END AS monto,
+              
+               hit.saldo_favor,
+               hit.metodo_pago,
+              
+            hit.efectivoPagado,
+               hit.referencia,
+               hit.fecha,
                    v.folio, 
                    c.nombre_comercial as cliente,
                    v.total as venta_total,
@@ -1085,52 +1100,91 @@ join opciones_de_medida_adicional odma on odma.id= dv.unidadMedida
 
     public function registrarAbono($venta_id, $monto, $usuario_id, $metodo_pago, $fecha_pago, $referencia)
     {
-        // 1. Lógica para la referencia: cadena vacía por defecto
-        $ref_final = $referencia;
+        $venta_id = intval($venta_id);
+        $usuario_id = intval($usuario_id);
+        $monto = floatval($monto);
+        $ref_final = strval($referencia ?? '');
         $efectivoPagado = 0;
 
-        // 2. Lógica para saldo_favor: 
         // Si es "Saldo a Favor", copiamos el monto. Si no, 0.00.
-        $saldo_favor_valor = ($metodo_pago === 'Saldo a Favor') ? floatval($monto) : 0.00;
+        $saldo_favor_valor = ($metodo_pago === 'Saldo a Favor') ? $monto : 0.00;
 
-        // 3. Definimos el INSERT ( columnas)
-        $sql = "INSERT INTO historial_pagos (venta_id, monto, saldo_favor, fecha, usuario_id, metodo_pago, EfectivoPagado, referencia) 
-            VALUES (?, ?, ?, ?, ?,?, ?, ?)";
-
-        $stmt = $this->db->prepare($sql);
-
-        // 4. BIND_PARAM CORREGIDO ("iddsiss")
-        /**
-         * EXPLICACIÓN DEL ORDEN:
-         * 1. venta_id      -> (i) Integer
-         * 2. monto         -> (d) Double
-         * 3. saldo_favor   -> (d) Double
-         * 4. fecha         -> (s) String
-         * 5. usuario_id    -> (i) Integer
-         * 6. metodo_pago   -> (s) String
-         * 7. EfectivoPagado-> (d) Double
-         * 8. referencia    -> (s) String
-         */
-        $stmt->bind_param(
-            "iddsisds",
-            $venta_id,          // 1
-            $monto,             // 2
-            $saldo_favor_valor, // 3
-            $fecha_pago,        // 4
-            $usuario_id,        // 5
-            $metodo_pago,       // 6
-            $efectivoPagado,    // 7
-            $ref_final          // 8
-        );
-
-        $resultado = $stmt->execute();
-
-        if (!$resultado) {
-            error_log("Error en registrarAbono: " . $stmt->error);
+        // Almacén de la sesión; si es 0 o no existe, se usa 1
+        $almacen_pago = intval($_SESSION['almacen_id'] ?? 0);
+        if ($almacen_pago <= 0) {
+            $almacen_pago = 1;
         }
 
-        $stmt->close();
-        return $resultado;
+        $this->db->begin_transaction();
+
+        try {
+            // Folio de pago por almacén: máximo + 1
+            $stmtF = $this->db->prepare("
+            SELECT COALESCE(MAX(folio), 0) AS ultimo_folio
+            FROM historial_pagos
+            WHERE almacen_id = ?
+            FOR UPDATE
+        ");
+            if (!$stmtF) {
+                throw new Exception("Error preparando folio: " . $this->db->error);
+            }
+            $stmtF->bind_param("i", $almacen_pago);
+            $stmtF->execute();
+            $filaF = $stmtF->get_result()->fetch_assoc();
+            $stmtF->close();
+
+            $folio_pago = intval($filaF['ultimo_folio'] ?? 0) + 1;
+
+            // INSERT
+            $sql = "INSERT INTO historial_pagos
+                (venta_id, monto, saldo_favor, fecha, usuario_id, metodo_pago, EfectivoPagado, referencia, almacen_id, folio)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)";
+
+            $stmt = $this->db->prepare($sql);
+            if (!$stmt) {
+                throw new Exception("Error preparando abono: " . $this->db->error);
+            }
+
+            /**
+             * ORDEN DE TIPOS:
+             * 1. venta_id       (i)
+             * 2. monto          (d)
+             * 3. saldo_favor    (d)
+             * 4. fecha          (s)
+             * 5. usuario_id     (i)
+             * 6. metodo_pago    (s)
+             * 7. EfectivoPagado (d)
+             * 8. referencia     (s)
+             * 9. almacen_id     (i)
+             * 10. folio         (i)
+             */
+            $stmt->bind_param(
+                "iddsisdsii",
+                $venta_id,
+                $monto,
+                $saldo_favor_valor,
+                $fecha_pago,
+                $usuario_id,
+                $metodo_pago,
+                $efectivoPagado,
+                $ref_final,
+                $almacen_pago,
+                $folio_pago
+            );
+
+            if (!$stmt->execute()) {
+                throw new Exception("Error en registrarAbono: " . $stmt->error);
+            }
+            $stmt->close();
+
+            $this->db->commit();
+            return true;
+
+        } catch (Throwable $e) {
+            $this->db->rollback();
+            error_log($e->getMessage());
+            return false;
+        }
     }
     public static function obtenerClientePorVenta($conexion, $venta_id)
     {

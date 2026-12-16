@@ -47,12 +47,12 @@
 
         body {
             background-color: var(--bg-main);
-            padding-bottom: 40px;
+
             transition: background-color 0.3s ease;
         }
 
         .main-card {
-            background: var(--card-bg);
+
             border-radius: 20px;
             box-shadow: 0 10px 30px var(--card-shadow);
             overflow: hidden;
@@ -63,7 +63,6 @@
             background: linear-gradient(135deg, #2a5e17 0%, #02862e 100%);
             color: #ffffff;
             padding: 1.5rem 2rem;
-            flex-shrink: 0;
         }
 
         .card-filter-box {
@@ -120,85 +119,82 @@
         .fixed-top {
             z-index: 1050;
         }
+    </style>
 
-        /* ==========================================================
-           TABLA QUE ESCALA AL ALTO DE LA PANTALLA (con scroll interno)
-           ========================================================== */
+    <!-- ============================================================
+         NUEVO: Layout full-height para que la tabla crezca
+         ============================================================ -->
+    <style>
+        html,
+        body {
+            min-height: 100%;
+        }
 
-        /* La cabecera de la tabla se queda fija al hacer scroll */
-        .tabla-scroll {
+        body {
+            display: flex;
+            flex-direction: column;
+            min-height: 100vh;
+        }
+
+        .main-content {
+            flex: 1 1 auto;
+            display: flex;
+            flex-direction: column;
+            min-height: 0;
+        }
+
+        .main-card {
+            flex: 1 1 auto;
+            display: flex;
+            flex-direction: column;
+            min-height: 0;
+        }
+
+        #formEditarSolicitud {
+            flex: 1 1 auto;
+            display: flex;
+            flex-direction: column;
+            min-height: 0;
+        }
+
+        /* El bloque con la row (debajo del header) debe crecer */
+        #formEditarSolicitud>.p-4 {
+            flex: 1 1 auto;
+            display: flex;
+            flex-direction: column;
+            min-height: 0;
+        }
+
+        #formEditarSolicitud>.p-4>.row {
+            flex: 1 1 auto;
+            min-height: 0;
+        }
+
+        /* Columna izquierda: filtro (auto) + tabla (flex) + observaciones (auto) */
+        #formEditarSolicitud>.p-4>.row>.col-lg-9 {
+            display: flex;
+            flex-direction: column;
+            min-height: 0;
+        }
+
+        /* Card que contiene la tabla: crece y permite scroll interno */
+        #formEditarSolicitud>.p-4>.row>.col-lg-9>.card.overflow-hidden {
+            flex: 1 1 auto;
+            display: flex;
+            flex-direction: column;
+            min-height: 0;
+        }
+
+        /* El contenedor de la tabla crece y quita el max-height de 340px */
+        #formEditarSolicitud>.p-4>.row>.col-lg-9>.card.overflow-hidden>.table-responsive {
+            flex: 1 1 auto !important;
+            max-height: none !important;
             overflow: auto;
         }
 
-        .tabla-scroll thead th {
-            position: sticky;
-            top: 0;
-            z-index: 2;
-            background: var(--card-bg);
-        }
-
-        /* Escritorio: la tarjeta ocupa la pantalla y la tabla se estira */
-        @media (min-width: 992px) {
-            body {
-                padding-bottom: 0;
-            }
-
-            .main-card {
-                height: var(--card-h, calc(100dvh - 90px));
-                /* el JS lo ajusta con precisión */
-                display: flex;
-                flex-direction: column;
-            }
-
-            #formEditarSolicitud {
-                flex: 1;
-                min-height: 0;
-                display: flex;
-                flex-direction: column;
-            }
-
-            .body-area {
-                flex: 1;
-                min-height: 0;
-                display: flex;
-                flex-direction: column;
-            }
-
-            .body-area>.row {
-                flex: 1;
-                min-height: 0;
-            }
-
-            .col-izq {
-                display: flex;
-                flex-direction: column;
-                min-height: 0;
-            }
-
-            .col-der {
-                min-height: 0;
-                overflow-y: auto;
-            }
-
-            .card-tabla {
-                flex: 1;
-                min-height: 0;
-                display: flex;
-                flex-direction: column;
-            }
-
-            .tabla-scroll {
-                flex: 1;
-                min-height: 0;
-            }
-        }
-
-        /* Móvil / tablet: altura razonable con scroll propio */
-        @media (max-width: 991.98px) {
-            .tabla-scroll {
-                min-height: 260px;
-                max-height: 60vh;
-            }
+        /* Sidebar derecho: ya usa flex-column, aseguramos que llene alto */
+        #formEditarSolicitud>.p-4>.row>.col-lg-3 {
+            min-height: 0;
         }
     </style>
 </head>
@@ -208,7 +204,7 @@
     <?php renderizarLayout($paginaActual); ?>
 
     <div class="main-content">
-        <div class="main-card">
+        <div class="main-card velo-tema">
             <form id="formEditarSolicitud">
                 <input type="hidden" id="editar_venta_id" name="cotizacion_id" value="">
 
@@ -222,12 +218,12 @@
                     </button>
                 </div>
 
-                <div class="p-4 body-area">
-                    <div class="row gx-4 gy-4 gy-lg-0">
+                <div class="p-4">
+                    <div class="row g-4">
                         <!-- COLUMNA IZQUIERDA -->
-                        <div class="col-lg-9 col-izq">
+                        <div class="col-lg-9">
                             <!-- Añadir Producto -->
-                            <div class="card-filter-box p-4 mb-4 shadow-sm rounded-4 flex-shrink-0">
+                            <div class="card-filter-box p-4 mb-4 shadow-sm rounded-4">
                                 <label class="form-label text-body-secondary fw-semibold small mb-1">
                                     <i class="bi bi-search me-1 text-primary"></i> Añadir Producto a Lista
                                 </label>
@@ -245,8 +241,8 @@
                             </div>
 
                             <!-- Tabla de Artículos -->
-                            <div class="card shadow-sm rounded-4 overflow-hidden mb-4 card-tabla">
-                                <div class="table-responsive tabla-scroll">
+                            <div class="card shadow-sm rounded-4 overflow-hidden mb-4">
+                                <div class="table-responsive" style="min-height:300px !important; max-height: 340px;">
                                     <table class="table table-hover  table-striped align-middle mb-0"
                                         id="tablaDetalleEditar">
                                         <thead class="border-bottom">
@@ -276,7 +272,7 @@
                             </div>
 
                             <!-- Observaciones (sin pagos) -->
-                            <div class="card shadow-sm rounded-4 p-4 flex-shrink-0">
+                            <div class="card shadow-sm rounded-4 p-4">
                                 <h6 class="fw-bold d-flex align-items-center">
                                     <i class="bi bi-chat-left-text text-primary me-2"></i> Observaciones
                                 </h6>
@@ -291,7 +287,7 @@
                         </div>
 
                         <!-- SIDEBAR DERECHO -->
-                        <div class="col-lg-3 d-flex flex-column gap-4 col-der">
+                        <div class="col-lg-3 d-flex flex-column gap-4">
                             <!-- Datos de la Venta -->
                             <div class="card shadow-sm rounded-4 p-4">
                                 <h6 class="fw-bold mb-3 d-flex align-items-center">
@@ -393,9 +389,6 @@
         </div>
     </div>
 
-    <!-- Ajuste de alto: la tarjeta ocupa el 100% de la pantalla y la tabla se estira -->
-
-
     <script src="https://code.jquery.com/jquery-3.7.0.js"></script>
     <script src="https://cdn.datatables.net/1.13.6/js/jquery.dataTables.min.js"></script>
     <script src="https://cdn.datatables.net/1.13.6/js/dataTables.bootstrap5.min.js"></script>
@@ -408,28 +401,6 @@
     <?php require_once __DIR__ . '/ventasModales/valeModal.php'; ?>
     <?php require_once __DIR__ . '/ventasModales/leerValesModal.php'; ?>
     <?php require_once __DIR__ . '/ventasModales/promosModal.php'; ?>
-    <script>
-        function ajustarAltoPantalla() {
-            const card = document.querySelector('.main-card');
-            if (!card) return;
-
-            if (window.innerWidth < 992) {
-                card.style.removeProperty('--card-h');
-                return;
-            }
-
-            const topAbsoluto = card.getBoundingClientRect().top + window.scrollY;
-            const alto = Math.max(480, window.innerHeight - topAbsoluto - 16); // 16px de margen inferior
-            card.style.setProperty('--card-h', alto + 'px');
-        }
-
-        document.addEventListener('DOMContentLoaded', ajustarAltoPantalla);
-        window.addEventListener('load', () => {
-            ajustarAltoPantalla();
-            setTimeout(ajustarAltoPantalla, 300); // por si el layout (menú/barra) termina de pintarse después
-        });
-        window.addEventListener('resize', ajustarAltoPantalla);
-    </script>
     <script>
         function enfocarBuscadorProducto(intentos = 0) {
             const $buscador = $('#buscadorProductosEditar');
@@ -839,9 +810,6 @@
             // 🔥 Disparar el cálculo de precio sugerido al agregar el producto
             const $fila = $(`#filaEditar-${id}`);
 
-            // Opcional: fijar "minorista" por defecto (descomenta si lo quieres)
-            // $fila.find('.tipoPrecio-select-editar').val('minorista');
-
             const $selectTipoPrecio = $fila.find('.tipoPrecio-select-editar')[0];
             if ($selectTipoPrecio && typeof calcularPrecioSugeridoEditar === 'function') {
                 calcularPrecioSugeridoEditar($selectTipoPrecio);
@@ -958,7 +926,6 @@
             const totalVenta = parseFloat($('#totalCotizacionEditar').val()) || 0;
             const almacenId = getAlmacenId();
 
-            // 🔥 Payload SIN pagos: monto_pagado = 0, metodo_pago = 'efectivo'
             const payload = {
                 accion: 'guardar_venta',
                 id_cliente: $cliente().val(),
@@ -1052,7 +1019,6 @@
                     titulo = 'Remisión';
                 }
 
-                // Ocultar el formulario y mostrar aviso (ya no se recarga la página)
                 document.getElementById('formEditarSolicitud').style.display = 'none';
                 document.querySelector('.main-card').style.opacity = '0.5';
 
@@ -1070,7 +1036,6 @@
                         alCerrar: lanzarEvaluacionVale
                     });
                 } else {
-                    // Eligió "Cerrar": también se evalúan las ofertas
                     await lanzarEvaluacionVale();
                 }
 

@@ -54,18 +54,19 @@ error_reporting(E_ALL);
 
             <!-- Filtros -->
             <div class="glass-card p-4 mb-0">
-                <div class="d-flex justify-content-between align-items-center mb-3">
-                    <div>
-                        <h5 class="fw-bold mb-1">
-                            <i class="bi bi-funnel-fill text-primary me-2"></i> Filtros de búsqueda
-                        </h5>
-                        <small class="text-body-secondary">
-                            Filtra las cotizaciones por fecha, almacén, estado o cliente.
-                        </small>
-                    </div>
-                </div>
+
 
                 <div class="row g-3 align-items-end">
+                    <div class="col-lg-3 col-md-12">
+                        <label class="form-label small fw-bold text-body-secondary text-uppercase">Buscar</label>
+                        <div class="input-group shadow-sm">
+                            <span class="input-group-text border border-subtle">
+                                <i class="bi bi-search text-secondary"></i>
+                            </span>
+                            <input type="text" id="buscadorGeneral" class="form-control border border-subtle"
+                                placeholder="Folio o Proveedor">
+                        </div>
+                    </div>
                     <div class="col-lg-2 col-md-6">
                         <label class="form-label small fw-bold text-body-secondary text-uppercase">Inicio</label>
                         <input type="date" id="fechaInicio" value="<?= date('Y-m-01') ?>"
@@ -103,16 +104,7 @@ error_reporting(E_ALL);
                         </select>
                     </div>
 
-                    <div class="col-lg-3 col-md-12">
-                        <label class="form-label small fw-bold text-body-secondary text-uppercase">Buscar</label>
-                        <div class="input-group shadow-sm">
-                            <span class="input-group-text border border-subtle">
-                                <i class="bi bi-search text-secondary"></i>
-                            </span>
-                            <input type="text" id="buscadorGeneral" class="form-control border border-subtle"
-                                placeholder="Folio o Proveedor">
-                        </div>
-                    </div>
+
                 </div>
             </div>
 

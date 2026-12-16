@@ -139,7 +139,7 @@ class VentasModel
     SELECT COALESCE(MAX(CAST(SUBSTRING_INDEX(folio, '-', -1) AS UNSIGNED)), 0) AS ultimo_folio
     FROM ventas
     WHERE almacen_id = ?
-      AND (folio LIKE 'V-%' OR folio LIKE 'VR-%')
+      
     FOR UPDATE
 ");
             $stmtF->bind_param("i", $id_almacen_vta);
@@ -462,34 +462,66 @@ class VentasModel
 
                 $referencia = $data['referencia'] ?? '';
 
+                // Almacén de la sesión; si es 0 o no existe, se usa 1
+                $almacen_pago = intval($_SESSION['almacen_id'] ?? 0);
+                if ($almacen_pago <= 0) {
+                    $almacen_pago = 1;
+                }
+
+                // Folio de pago por almacén: máximo + 1
+                $stmtFP = $conexion->prepare("
+        SELECT COALESCE(MAX(folio), 0) AS ultimo_folio
+        FROM historial_pagos
+        WHERE almacen_id = ?
+        FOR UPDATE
+    ");
+                if (!$stmtFP) {
+                    throw new Exception("Error preparando folio de pago: " . $conexion->error);
+                }
+                $stmtFP->bind_param("i", $almacen_pago);
+                $stmtFP->execute();
+                $filaFP = $stmtFP->get_result()->fetch_assoc();
+                $stmtFP->close();
+
+                $folio_pago = intval($filaFP['ultimo_folio'] ?? 0) + 1;
+
                 $stmtP = $conexion->prepare("
-                INSERT INTO historial_pagos
-                (
-                    venta_id,
-                    usuario_id,
-                    monto,
-                    saldo_favor,
-                    metodo_pago,
-                    efectivoPagado,
-                    referencia
-                )
-                VALUES (?, ?, ?, ?, ?, ?, ?)
-            ");
+        INSERT INTO historial_pagos
+        (
+            venta_id,
+            usuario_id,
+            monto,
+            saldo_favor,
+            metodo_pago,
+            efectivoPagado,
+            referencia,
+            almacen_id,
+            folio
+        )
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+    ");
+                if (!$stmtP) {
+                    throw new Exception("Error preparando pago: " . $conexion->error);
+                }
 
                 $stmtP->bind_param(
-                    "iiddsds",
+                    "iiddsdsii",
                     $id_venta,
                     $id_usuario,
                     $monto_pagado,
                     $monto_favor,
                     $metodo_pago,
                     $efectivoPagado,
-                    $referencia
+                    $referencia,
+                    $almacen_pago,
+                    $folio_pago
                 );
 
-                $stmtP->execute();
+                if (!$stmtP->execute()) {
+                    throw new Exception("Error al registrar el pago: " . $stmtP->error);
+                }
+                $stmtP->close();
             }
-
             // =========================
             // ENTREGA
             // =========================

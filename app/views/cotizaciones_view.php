@@ -168,11 +168,80 @@ error_reporting(E_ALL);
 
             .table thead th {
                 background: #f0f0f0 !important;
-                color: #000 !important;
+
             }
 
             .table tbody tr:nth-child(even) {
                 background: #fff !important;
+            }
+        }
+
+        /* ============================================================
+   LAYOUT FLEX: tabla con scroll que ocupa todo el alto restante
+   ============================================================ */
+        .cot-main {
+            display: flex !important;
+            flex-direction: column;
+            height: 100vh;
+            height: 100dvh;
+            max-height: 100dvh;
+            overflow: hidden;
+            padding-bottom: 0 !important;
+            margin-bottom: 0 !important;
+        }
+
+        .cot-contenedor {
+            display: flex;
+            flex-direction: column;
+            flex: 1 1 auto;
+            min-height: 0;
+            margin-bottom: 0 !important;
+        }
+
+        .cot-contenedor>.row,
+        .cot-contenedor>.glass-card:not(.cot-tabla-card) {
+            flex: 0 0 auto;
+        }
+
+        .cot-tabla-card {
+            display: flex;
+            flex-direction: column;
+            flex: 1 1 auto;
+            min-height: 0;
+            margin-bottom: 0 !important;
+            overflow: hidden;
+        }
+
+        .cot-tabla-scroll {
+            flex: 1 1 auto;
+            min-height: 0;
+            overflow: auto;
+            scrollbar-width: thin;
+            scrollbar-color: #94a3b8 transparent;
+        }
+
+        .cot-tabla-scroll thead th {
+            position: sticky;
+            top: 0;
+            z-index: 2;
+
+            box-shadow: inset 0 -1px 0 var(--bs-border-color);
+            white-space: nowrap;
+        }
+
+        @media (max-width: 991.98px) {
+            .cot-main {
+                height: auto;
+                max-height: none;
+                overflow: visible;
+            }
+
+            .cot-tabla-card {
+                min-height: 400px;
+            }
+
+            .cot-tabla-scroll {
+                max-height: 60vh;
             }
         }
     </style>
@@ -181,9 +250,9 @@ error_reporting(E_ALL);
 <body>
     <?php renderizarLayout($paginaActual); ?>
 
-    <main class="main-content">
+    <main class="main-content cot-main">
 
-        <div class="glass-card p-4 mb-4 velo-tema">
+        <div class="glass-card p-4 mb-4 velo-tema cot-contenedor">
 
             <div class="row align-items-center ">
                 <div class="col-md-8">
@@ -201,35 +270,32 @@ error_reporting(E_ALL);
                 </div>
             </div>
 
-            <div class="glass-card p-4 mb-4">
+            <div class="glass-card p-4 mb-2">
 
-                <div class="d-flex justify-content-between align-items-center mb-4">
-                    <div>
-                        <h5 class="fw-bold mb-1 card-title-text">
-                            <i class="bi bi-funnel-fill text-primary me-2"></i>
-                            Filtros de búsqueda
-                        </h5>
-                        <small class="text-body-secondary card-title-text">
-                            Filtra las cotizaciones por fecha, almacén, estado o cliente.
-                        </small>
+
+                <div class="row g-2 align-items-end">
+                    <div class="col-lg col-md-8 col-sm-6">
+                        <label class="form-label small fw-bold text-body-secondary text-uppercase">Buscar</label>
+                        <div class="input-group shadow-sm">
+                            <span class="input-group-text">
+                                <i class="bi bi-search text-secondary"></i>
+                            </span>
+                            <input type="text" id="buscadorGeneral" class="form-control" placeholder="Folio o Cliente">
+                        </div>
                     </div>
-                </div>
-
-                <div class="row g-3 align-items-end">
-
-                    <div class="col-lg-2 col-md-6">
+                    <div class="col-lg-2 col-md-4 col-sm-6">
                         <label class="form-label small fw-bold text-body-secondary text-uppercase">Inicio</label>
                         <input type="date" id="fechaInicio" value="<?= date('Y-m-01') ?>" class="form-control shadow-sm"
                             style="border-radius:12px;">
                     </div>
 
-                    <div class="col-lg-2 col-md-6">
+                    <div class="col-lg-2 col-md-4 col-sm-6">
                         <label class="form-label small fw-bold text-body-secondary text-uppercase">Fin</label>
                         <input type="date" id="fechaFin" value="<?= date('Y-m-d') ?>" class="form-control shadow-sm"
                             style="border-radius:12px;">
                     </div>
 
-                    <div class="col-lg-3 col-md-6">
+                    <div class="col-lg-2 col-md-4 col-sm-6">
                         <label class="form-label small fw-bold text-body-secondary text-uppercase">Almacén</label>
                         <select id="filtroAlmacen" class="form-select shadow-sm" style="border-radius:12px;">
                             <?php if (isset($es_admin) && $es_admin): ?>
@@ -243,7 +309,7 @@ error_reporting(E_ALL);
                         </select>
                     </div>
 
-                    <div class="col-lg-2 col-md-6">
+                    <div class="col-lg-2 col-md-4 col-sm-6">
                         <label class="form-label small fw-bold text-body-secondary text-uppercase">Estado</label>
                         <select id="filtroEstado" class="form-select shadow-sm" style="border-radius:12px;">
                             <option value="">Todos</option>
@@ -252,35 +318,27 @@ error_reporting(E_ALL);
                             <option value="CANCELADO">Cancelado</option>
                         </select>
                     </div>
+
                     <?php if ($puede == true): ?>
-                        <div class="col-md-2">
+                        <div class="col-lg-2 col-md-4 col-sm-6">
                             <label for="select-usuarios"
                                 class="form-label fw-bold small text-body-secondary text-uppercase">Vendedor</label>
-                            <!-- 🔥 FIX: se quitó onchange="getVentas()" (roto, ya hay listener jQuery) -->
-                            <select class="form-select rounded-pill" id="select-usuarios" name="usuario_id">
-                                <option value=""> Seleccione vendedor</option>
+                            <select class="form-select shadow-sm" id="select-usuarios" name="usuario_id"
+                                style="border-radius:12px;">
+                                <option value="">Seleccione vendedor</option>
                             </select>
                         </div>
                     <?php endif; ?>
 
-                    <div class="col-lg-3 col-md-12">
-                        <label class="form-label small fw-bold text-body-secondary text-uppercase">Buscar</label>
-                        <div class="input-group shadow-sm">
-                            <span class="input-group-text">
-                                <i class="bi bi-search text-secondary"></i>
-                            </span>
-                            <input type="text" id="buscadorGeneral" class="form-control" placeholder="Folio o Cliente">
-                        </div>
-                    </div>
+
 
                 </div>
 
             </div>
 
-            <div class="glass-card p-4">
-                <div class="table-responsive">
-                    <!-- 🔥 FIX: se quitó id="tablaSolicitudes" porque DataTables no se inicializaba -->
-                    <table class="table align-middle w-100">
+            <div class="glass-card  cot-tabla-card">
+                <div class="cot-tabla-scroll">
+                    <table class="table align-middle w-100 mb-0">
                         <thead>
                             <tr>
                                 <th>Folio</th>

@@ -47,11 +47,15 @@ class cajaRapidaModel
 
         try {
             $vendedor_id = intval($data['id_vendedor'] ?? 0);
-            $id_usuario = $_SESSION['usuario_id'] ?? 1;
+            $id_usuario = intval($_SESSION['usuario_id'] ?? 1);
             $id_cliente = intval($data['id_cliente'] ?? 0);
             $descuento = floatval($data['descuento'] ?? 0);
             $obs = $data['observaciones'] ?? '';
             $carrito = $data['carrito'] ?? [];
+
+            if (empty($carrito) || !is_array($carrito)) {
+                throw new Exception("No hay productos para procesar");
+            }
 
             $monto_pagado = floatval($data['monto_pagado'] ?? 0);
             $metodo_pago = $data['metodo_pago'] ?? 'Efectivo';
@@ -70,11 +74,12 @@ class cajaRapidaModel
                 $alm_id = intval($item['almacen_id'] ?? 0);
                 $entrega_solicitada = floatval($item['entrega_hoy'] ?? 0);
 
-                // Bloqueo preventivo de fila para evitar ventas duplicadas en milisegundos
+                // Bloqueo de fila para evitar ventas duplicadas simultáneas
                 $stmtS = $conexion->prepare("SELECT stock FROM inventario WHERE producto_id = ? AND almacen_id = ? FOR UPDATE");
                 $stmtS->bind_param("ii", $p_id, $alm_id);
                 $stmtS->execute();
                 $resStock = $stmtS->get_result()->fetch_assoc();
+                $stmtS->close();
                 $stockActual = floatval($resStock['stock'] ?? 0);
 
                 // Solo se entrega lo que hay en existencias
@@ -89,17 +94,26 @@ class cajaRapidaModel
 
             $total = $subtotal - $descuento;
 
-            // 2. GENERACIÓN DE FOLIO (VCR-01, VCR-02...)
-            $id_almacen_vta = intval($carrito[0]['almacen_id'] ?? 0);
+            // 2. FOLIO POR ALMACÉN (consecutivo compartido entre VCR, VC, V, VR)
+            $primerItem = reset($carrito);
+            $id_almacen_vta = intval($primerItem['almacen_id'] ?? 0);
 
-            // 2. GENERACIÓN DE FOLIO POR ALMACÉN (VCR-01, VCR-02...)
+            if ($id_almacen_vta <= 0) {
+                $id_almacen_vta = intval($_SESSION['almacen_id'] ?? 0);
+            }
+            if ($id_almacen_vta <= 0) {
+                throw new Exception("No se pudo determinar el almacén de la venta");
+            }
+
             $stmtF = $conexion->prepare("
-    SELECT COALESCE(MAX(CAST(SUBSTRING(id, 5) AS UNSIGNED)), 0) AS ultimo_folio
-    FROM ventas
-    WHERE almacen_id = ?
-     
-    FOR UPDATE
-");
+            SELECT COALESCE(MAX(CAST(SUBSTRING_INDEX(folio, '-', -1) AS UNSIGNED)), 0) AS ultimo_folio
+            FROM ventas
+            WHERE almacen_id = ?
+            FOR UPDATE
+        ");
+            if (!$stmtF) {
+                throw new Exception("Error preparando folio: " . $conexion->error);
+            }
             $stmtF->bind_param("i", $id_almacen_vta);
             $stmtF->execute();
             $filaFolio = $stmtF->get_result()->fetch_assoc();
@@ -107,19 +121,18 @@ class cajaRapidaModel
 
             $proximo_folio = intval($filaFolio['ultimo_folio'] ?? 0) + 1;
             $folio = "VCR-" . str_pad($proximo_folio, 2, "0", STR_PAD_LEFT);
-            // Asumimos el almacén del primer producto del carrito para la cabecera
 
+            $estado_entrega_vta = ($total_entregado_global >= $total_vendido_global)
+                ? 'entregado'
+                : (($total_entregado_global > 0) ? 'parcial' : 'pendiente');
+            $estado_pago = ($monto_pagado >= floatval(number_format($total, 2, '.', '')))
+                ? 'pagado'
+                : (($monto_pagado > 0) ? 'parcial' : 'pendiente');
 
-            $estado_entrega_vta = ($total_entregado_global >= $total_vendido_global) ? 'entregado' : (($total_entregado_global > 0) ? 'parcial' : 'pendiente');
-            $estado_pago = ($monto_pagado >= floatval(number_format($total, 2, '.', ''))) ? 'pagado' : (($monto_pagado > 0) ? 'parcial' : 'pendiente');
-
-            // --- SANITIZACIÓN DE VARIABLES (Evita "Array to string conversion") ---
-            $folio = is_array($folio) ? implode('', $folio) : strval($folio ?? '');
-            $id_cliente = is_array($id_cliente) ? intval($id_cliente[0] ?? 0) : intval($id_cliente ?? 0);
-            $id_usuario = is_array($id_usuario) ? intval($id_usuario[0] ?? 0) : intval($id_usuario ?? 0);
-            $subtotal = floatval($subtotal ?? 0);
-            $descuento = floatval($descuento ?? 0);
-            $total = floatval($total ?? 0);
+            // --- SANITIZACIÓN ---
+            $subtotal = floatval($subtotal);
+            $descuento = floatval($descuento);
+            $total = floatval($total);
 
             if (is_array($obs)) {
                 $obs = isset($obs['observaciones']) ? strval($obs['observaciones']) : implode(' ', $obs);
@@ -127,18 +140,14 @@ class cajaRapidaModel
                 $obs = strval($obs ?? '');
             }
 
-            $vendedor_id = is_array($vendedor_id) ? intval($vendedor_id[0] ?? 0) : intval($vendedor_id ?? 0);
-
             // 3. INSERTAR CABECERA DE VENTA
             $sqlV = "INSERT INTO ventas (folio, id_cliente, almacen_id, usuario_id, subtotal, descuento, total, estado_pago, estado_entrega, estado_general, observaciones, vendedor_id) 
                  VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'activa', ?, ?)";
             $stmtV = $conexion->prepare($sqlV);
-
             if (!$stmtV) {
                 throw new Exception("Error en la preparación del SQL de venta: " . $conexion->error);
             }
 
-            // Corregido a "siiidddsssi" (vendedor_id es entero) y enviando $subtotal / $total reales
             $stmtV->bind_param(
                 "siiidddsssi",
                 $folio,
@@ -153,20 +162,65 @@ class cajaRapidaModel
                 $obs,
                 $vendedor_id
             );
-            $stmtV->execute();
+            if (!$stmtV->execute()) {
+                throw new Exception("Error al insertar la venta: " . $stmtV->error);
+            }
+            $stmtV->close();
             $id_venta = $conexion->insert_id;
 
-            // 4. REGISTRAR PAGO
+            // 4. REGISTRAR PAGO (con almacen_id y folio de pago por almacén)
             if ($monto_pagado > 0) {
                 $monto_favor_valor = $monto_favor;
-                $referencia = $data['referencia'] ?? '';
+                $referencia = strval($data['referencia'] ?? '');
 
-                $stmtP = $conexion->prepare("INSERT INTO historial_pagos (venta_id, usuario_id, monto, saldo_favor, metodo_pago, efectivoPagado, referencia) VALUES (?, ?, ?, ?, ?, ?, ?)");
-                $stmtP->bind_param("iiddsds", $id_venta, $id_usuario, $monto_pagado, $monto_favor_valor, $metodo_pago, $efectivoPagado, $referencia);
+                // Almacén de la sesión; si es 0 o no existe, se usa 1
+                $almacen_pago = intval($_SESSION['almacen_id'] ?? 0);
+                if ($almacen_pago <= 0) {
+                    $almacen_pago = 1;
+                }
+
+                $stmtFP = $conexion->prepare("
+                SELECT COALESCE(MAX(folio), 0) AS ultimo_folio
+                FROM historial_pagos
+                WHERE almacen_id = ?
+                FOR UPDATE
+            ");
+                if (!$stmtFP) {
+                    throw new Exception("Error preparando folio de pago: " . $conexion->error);
+                }
+                $stmtFP->bind_param("i", $almacen_pago);
+                $stmtFP->execute();
+                $filaFP = $stmtFP->get_result()->fetch_assoc();
+                $stmtFP->close();
+
+                $folio_pago = intval($filaFP['ultimo_folio'] ?? 0) + 1;
+
+                $stmtP = $conexion->prepare("
+                INSERT INTO historial_pagos
+                (venta_id, usuario_id, monto, saldo_favor, metodo_pago, efectivoPagado, referencia, almacen_id, folio)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+            ");
+                if (!$stmtP) {
+                    throw new Exception("Error preparando pago: " . $conexion->error);
+                }
+
+                $stmtP->bind_param(
+                    "iiddsdsii",
+                    $id_venta,
+                    $id_usuario,
+                    $monto_pagado,
+                    $monto_favor_valor,
+                    $metodo_pago,
+                    $efectivoPagado,
+                    $referencia,
+                    $almacen_pago,
+                    $folio_pago
+                );
 
                 if (!$stmtP->execute()) {
-                    error_log("Error en historial_pagos: " . $stmtP->error);
+                    throw new Exception("Error al registrar el pago: " . $stmtP->error);
                 }
+                $stmtP->close();
             }
 
             // 5. CABECERA DE ENTREGA FÍSICA
@@ -181,6 +235,7 @@ class cajaRapidaModel
                 $obs_e = "Entrega inicial - Caja Rápida. Folio: $folio, $dat0";
                 $stmtE->bind_param("iis", $id_venta, $id_usuario, $obs_e);
                 $stmtE->execute();
+                $stmtE->close();
                 $id_entrega_maestro = $conexion->insert_id;
             }
 
@@ -201,26 +256,26 @@ class cajaRapidaModel
                 $tp = (strpos($raw_tp, 'dist') !== false) ? 'distribuidor' : ((strpos($raw_tp, 'may') !== false) ? 'mayorista' : 'minorista');
 
                 $stmtD = $conexion->prepare("INSERT INTO detalle_venta (venta_id, producto_id, cantidad, unidadMedida, cantidad_entregada, precio_unitario, tipo_precio, subtotal, estado_entrega) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)");
-
-                // Corregido tipo "iiddddsds" y cambiando $monto_pagado por el subtotal de renglón $subt
                 $stmtD->bind_param("iiddddsds", $id_venta, $p_id, $cant_ped, $idunidadMedida, $cant_real, $prec, $tp, $subt, $st_fila);
                 $stmtD->execute();
                 $id_detalle_venta = $conexion->insert_id;
+                $stmtD->close();
 
                 if ($cant_real > 0 && $id_entrega_maestro) {
                     // Detalle entrega
                     $stmtDE = $conexion->prepare("INSERT INTO detalle_entrega (entrega_id, detalle_venta_id, cantidad) VALUES (?, ?, ?)");
                     $stmtDE->bind_param("iid", $id_entrega_maestro, $id_detalle_venta, $cant_real);
                     $stmtDE->execute();
+                    $stmtDE->close();
 
-                    // Descontar Inventario
+                    // Descontar inventario
                     $stmtInv = $conexion->prepare("UPDATE inventario SET stock = stock - ? WHERE producto_id = ? AND almacen_id = ?");
                     $stmtInv->bind_param("dii", $cant_real, $p_id, $alm_id);
                     $stmtInv->execute();
+                    $stmtInv->close();
 
                     // Movimiento Kardex
                     $mov_obs = "Salida por venta rápida folio: $folio. Entregado: $cant_real de $cant_ped";
-
                     $stmtMov = $conexion->prepare("INSERT INTO movimientos (producto_id, tipo, cantidad, almacen_origen_id, usuario_registra_id, referencia_id, observaciones, entrega_id) VALUES (?, 'salida', ?, ?, ?, ?, ?, ?)");
                     $stmtMov->bind_param("idiiisi", $p_id, $cant_real, $alm_id, $id_usuario, $id_venta, $mov_obs, $id_entrega_maestro);
                     $stmtMov->execute();

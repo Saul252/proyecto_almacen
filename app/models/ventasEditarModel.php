@@ -100,20 +100,97 @@ class VentaHistorialModel
 
     public function registrarAbono($venta_id, $monto, $usuario_id, $referencia)
     {
+        $venta_id = intval($venta_id);
+        $usuario_id = intval($usuario_id);
+        $monto = floatval($monto);
+        $referencia = strval($referencia ?? '');
         $metodo_pago = "";
 
-        $stmt = $this->db->prepare("INSERT INTO historial_pagos (venta_id, usuario_id, monto, saldo_favor, metodo_pago, referencia) VALUES (?, ?, ?, ?, ?, ?)");
-        $stmt->bind_param("iiddss", $venta_id, $usuario_id, $monto, $monto, $metodo_pago, $referencia);
-        if ($stmt->execute()) {
-            $v = $this->db->query("SELECT total FROM ventas WHERE id = $venta_id")->fetch_assoc();
-            $p = $this->db->query("SELECT SUM(monto) as pagado FROM historial_pagos WHERE venta_id = $venta_id")->fetch_assoc();
-            $nuevo_estado = ($p['pagado'] >= $v['total']) ? 'pagado' : 'parcial';
-            $this->db->query("UPDATE ventas SET estado_pago = '$nuevo_estado' WHERE id = $venta_id");
-            return ["status" => "success"];
+        // Almacén de la sesión; si es 0 o no existe, se usa 1
+        $almacen_pago = intval($_SESSION['almacen_id'] ?? 0);
+        if ($almacen_pago <= 0) {
+            $almacen_pago = 1;
         }
-        return ["status" => "error", "message" => "Fallo al registrar abono"];
-    }
 
+        $this->db->begin_transaction();
+
+        try {
+            // Folio de pago por almacén: máximo + 1
+            $stmtF = $this->db->prepare("
+            SELECT COALESCE(MAX(folio), 0) AS ultimo_folio
+            FROM historial_pagos
+            WHERE almacen_id = ?
+            FOR UPDATE
+        ");
+            if (!$stmtF) {
+                throw new Exception("Error preparando folio: " . $this->db->error);
+            }
+            $stmtF->bind_param("i", $almacen_pago);
+            $stmtF->execute();
+            $filaF = $stmtF->get_result()->fetch_assoc();
+            $stmtF->close();
+
+            $folio_pago = intval($filaF['ultimo_folio'] ?? 0) + 1;
+
+            // Insertar abono
+            $stmt = $this->db->prepare("
+            INSERT INTO historial_pagos
+            (venta_id, usuario_id, monto, saldo_favor, metodo_pago, referencia, almacen_id, folio)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+        ");
+            if (!$stmt) {
+                throw new Exception("Error preparando abono: " . $this->db->error);
+            }
+
+            $stmt->bind_param(
+                "iiddssii",
+                $venta_id,
+                $usuario_id,
+                $monto,
+                $monto,
+                $metodo_pago,
+                $referencia,
+                $almacen_pago,
+                $folio_pago
+            );
+
+            if (!$stmt->execute()) {
+                throw new Exception("Fallo al registrar abono: " . $stmt->error);
+            }
+            $stmt->close();
+
+            // Total de la venta
+            $stmtV = $this->db->prepare("SELECT total FROM ventas WHERE id = ?");
+            $stmtV->bind_param("i", $venta_id);
+            $stmtV->execute();
+            $v = $stmtV->get_result()->fetch_assoc();
+            $stmtV->close();
+
+            // Total pagado
+            $stmtPg = $this->db->prepare("SELECT COALESCE(SUM(monto), 0) AS pagado FROM historial_pagos WHERE venta_id = ?");
+            $stmtPg->bind_param("i", $venta_id);
+            $stmtPg->execute();
+            $p = $stmtPg->get_result()->fetch_assoc();
+            $stmtPg->close();
+
+            $total = round(floatval($v['total'] ?? 0), 2);
+            $pagado = round(floatval($p['pagado'] ?? 0), 2);
+            $nuevo_estado = ($pagado >= $total) ? 'pagado' : 'parcial';
+
+            // Actualizar estado de pago
+            $stmtU = $this->db->prepare("UPDATE ventas SET estado_pago = ? WHERE id = ?");
+            $stmtU->bind_param("si", $nuevo_estado, $venta_id);
+            $stmtU->execute();
+            $stmtU->close();
+
+            $this->db->commit();
+            return ["status" => "success", "folio" => $folio_pago];
+
+        } catch (Throwable $e) {
+            $this->db->rollback();
+            return ["status" => "error", "message" => $e->getMessage()];
+        }
+    }
     public function procesarEntregaParcial($venta_id, $productos_a_entregar, $usuario_id)
     {
         $this->db->begin_transaction();

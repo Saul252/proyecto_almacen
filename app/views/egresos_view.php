@@ -463,10 +463,10 @@
                 </div>
             </div>
 
-            <div class="card  shadow-sm rounded-4 overflow-hidden">
-                <div class="table-responsive">
-                    <table class="table table-hover  table-striped align-middle mb-0" id="egresosTabla">
-                        <thead style="background-color: #f8f9fa; border-bottom: 2px solid #f1f3f5;">
+            <div class="card shadow-sm rounded-4 overflow-hidden">
+                <div class="overflow-y-auto overflow-x-hidden" style="max-height: 50vh;">
+                    <table class="table table-hover table-striped align-middle mb-0" id="egresosTabla">
+                        <thead class="table-light">
                             <tr class="text-secondary">
                                 <th class="ps-4 py-3 fw-bold text-uppercase"
                                     style="font-size: 0.75rem; letter-spacing: 0.5px;">ID</th>
