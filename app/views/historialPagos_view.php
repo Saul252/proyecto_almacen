@@ -874,8 +874,8 @@
                         return `<tr>
       <td class="ps-3 small">${p.almacen_nombre}</td>
         <td class="ps-3 small">${p.fecha}</td>
-        <td class="fw-bold">#${p.id}</td>
-        <td class="fw-bold text-primary">${p.folio}</td>
+        <td class="fw-bold">#${p.folio}</td>
+        <td class="fw-bold text-primary">${p.folio_venta}</td>
        
         <td><div class="small">${p.cliente}</div></td>
         <td><div class="small">${p.nombre}</div></td>

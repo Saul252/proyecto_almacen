@@ -502,12 +502,20 @@
                                     <tr class="border-bottom" style="transition: all 0.2s ease;">
 
                                         <td class="ps-4">
-                                            <span
-                                                class=" border border-subtle card-title-text border fw-medium">#<?= $e['id'] ?></span>
-                                        </td>
-                                        <td>
                                             <span class="fw-bold card-title-text" style="letter-spacing: -0.3px;">
                                                 <?= ($e['tipo'] == 'compra' ? 'FC-' : ($e['tipo'] == 'gasto' ? 'FG-' : 'PD-')) . $e['folio'] ?>
+                                            </span>
+
+                                        </td>
+                                        <td>
+                                            <!-- <span
+                                                class=" border border-subtle card-title-text border fw-medium">#< ?= $e['id'] ?></span>
+                                            <span class="fw-bold card-title-text" style="letter-spacing: -0.3px;">
+                                                < ?= ($e['tipo'] == 'compra' ? 'FC-' : ($e['tipo'] == 'gasto' ? 'FG-' : 'PD-')) . $e['folio'] ?>
+                                            </span> -->
+                                            <?php $folio = $e['solicitud_folio'] ?? null; ?>
+                                            <span class="border border-subtle card-title-text fw-medium text-center">
+                                                <?= ($folio !== null && trim((string) $folio) !== '') ? '#' . htmlspecialchars((string) $folio) : '—' ?>
                                             </span>
                                         </td>
                                         <td>

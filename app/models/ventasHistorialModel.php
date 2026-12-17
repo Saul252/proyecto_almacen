@@ -56,6 +56,7 @@ class VentaHistorialModel
                 SELECT
                     en.id            AS entrega_id,
                     en.venta_id,
+                    en.folio as folio_entrega,
                     en.usuario_id,
                     en.fecha         AS entrega_fecha,
                     v.id             AS venta_id_v,
@@ -109,6 +110,7 @@ class VentaHistorialModel
                 ROW_NUMBER() OVER (ORDER BY b.entrega_id ASC)   AS num_registro,
                 b.entrega_id,
                 b.venta_id_v                                    AS venta_id_id,
+                b.folio_entrega                                 AS folio_entrega,
                 b.folio                                         AS venta_id,
                 b.total                                         AS total_venta,
                 a.nombre                                        AS almacen_origen,
@@ -263,7 +265,7 @@ class VentaHistorialModel
         $sql = "SELECT hit.id,
                hit.venta_id,
                hit.almacen_id,
-               hit.folio AS folio_pago,
+               hit.folio AS folio,
                hit.usuario_id,
                CASE
     WHEN v.folio LIKE 'VCR-%' THEN LEAST(v.total, hit.monto)
@@ -276,7 +278,7 @@ END AS monto,
             hit.efectivoPagado,
                hit.referencia,
                hit.fecha,
-                   v.folio, 
+                   v.folio as folio_venta, 
                    c.nombre_comercial as cliente,
                    v.total as venta_total,
                    u.nombre,
@@ -993,9 +995,37 @@ join opciones_de_medida_adicional odma on odma.id= dv.unidadMedida
             $almacen_id = $vta_info['almacen_id'];
 
             // 1. Crear cabecera de entrega
-            $stmt = $this->db->prepare("INSERT INTO entregas_venta (venta_id, usuario_id, fecha) VALUES (?, ?, NOW())");
-            $stmt->bind_param("ii", $venta_id, $usuario_id);
-            $stmt->execute();
+
+            // Folio de entrega consecutivo por almacén
+            $stmtFE = $this->db->prepare("
+    SELECT COALESCE(MAX(folio), 0) AS ultimo_folio
+    FROM entregas_venta
+    WHERE almacen_id = ?
+    FOR UPDATE
+");
+            if (!$stmtFE) {
+                throw new Exception("Error preparando folio de entrega: " . $this->db->error);
+            }
+            $stmtFE->bind_param("i", $almacen_id);
+            $stmtFE->execute();
+            $filaFE = $stmtFE->get_result()->fetch_assoc();
+            $stmtFE->close();
+
+            $folio_entrega = intval($filaFE['ultimo_folio'] ?? 0) + 1;
+
+            // 1. Crear cabecera de entrega
+            $stmt = $this->db->prepare("
+    INSERT INTO entregas_venta (venta_id, usuario_id, fecha, almacen_id, folio)
+    VALUES (?, ?, NOW(), ?, ?)
+");
+            if (!$stmt) {
+                throw new Exception("Error preparando entrega: " . $this->db->error);
+            }
+            $stmt->bind_param("iiii", $venta_id, $usuario_id, $almacen_id, $folio_entrega);
+            if (!$stmt->execute()) {
+                throw new Exception("Error al registrar la entrega: " . $stmt->error);
+            }
+            $stmt->close();
             $entrega_id = $this->db->insert_id;
 
             // 🔥 Inicializamos el arreglo donde guardaremos los datos de retorno

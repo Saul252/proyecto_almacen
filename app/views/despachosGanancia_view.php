@@ -671,6 +671,7 @@
                     let totalVendido = 0;
                     let totalGanancia = 0;
                     let totalCosto = 0;
+                    console.log(data);
 
                     const filas = data.map(v => {
                         const entregaId = v.entrega_id ?? v.id;
@@ -705,7 +706,7 @@
                         return `<tr>
                             <td class="ps-3 small">${fmtFecha(v.fecha)}</td>
                             <td class="fw-bold">${esc(v.venta_id ?? idFallback)}</td>
-                            <td class="fw-bold">${esc(v.entrega_id ?? idFallback)}</td>
+                            <td class="fw-bold">${esc(v.folio_entrega ?? idFallback)}</td>
                             <td><div class="small fw-bold">${esc(v.cliente)}</div></td>
                             <td><span class="badge bg-light text-dark border fw-normal">${esc(v.almacen_origen)}</span></td>
                             <td><div class="small fw-bold">${esc(v.encargado)}</div></td>

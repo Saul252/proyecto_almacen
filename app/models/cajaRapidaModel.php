@@ -231,10 +231,42 @@ class cajaRapidaModel
 
             $id_entrega_maestro = null;
             if ($total_entregado_global > 0) {
-                $stmtE = $conexion->prepare("INSERT INTO entregas_venta (venta_id, usuario_id, fecha, observaciones) VALUES (?, ?, NOW(), ?)");
-                $obs_e = "Entrega inicial - Caja Rápida. Folio: $folio, $dat0";
-                $stmtE->bind_param("iis", $id_venta, $id_usuario, $obs_e);
-                $stmtE->execute();
+
+                // Almacén de la venta
+                $almacen_entrega = $id_almacen_vta;
+
+                // Folio de entrega consecutivo por almacén
+                $stmtFE = $conexion->prepare("
+        SELECT COALESCE(MAX(folio), 0) AS ultimo_folio
+        FROM entregas_venta
+        WHERE almacen_id = ?
+        FOR UPDATE
+    ");
+                if (!$stmtFE) {
+                    throw new Exception("Error preparando folio de entrega: " . $conexion->error);
+                }
+                $stmtFE->bind_param("i", $almacen_entrega);
+                $stmtFE->execute();
+                $filaFE = $stmtFE->get_result()->fetch_assoc();
+                $stmtFE->close();
+
+                $folio_entrega = intval($filaFE['ultimo_folio'] ?? 0) + 1;
+
+                // INSERT con almacen_id y folio
+                $stmtE = $conexion->prepare("
+        INSERT INTO entregas_venta (venta_id, usuario_id, fecha, observaciones, almacen_id, folio)
+        VALUES (?, ?, NOW(), ?, ?, ?)
+    ");
+                if (!$stmtE) {
+                    throw new Exception("Error preparando entrega: " . $conexion->error);
+                }
+
+                $obs_e = $dat0;
+                $stmtE->bind_param("iisii", $id_venta, $id_usuario, $obs_e, $almacen_entrega, $folio_entrega);
+
+                if (!$stmtE->execute()) {
+                    throw new Exception("Error al registrar la entrega: " . $stmtE->error);
+                }
                 $stmtE->close();
                 $id_entrega_maestro = $conexion->insert_id;
             }

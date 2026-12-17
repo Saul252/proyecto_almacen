@@ -35,7 +35,6 @@ class EgresoModel
         $hasta_f = $hasta . " 23:59:59";
 
         /* --- BLOQUE 1: COMPRAS --- */
-        // Solo entra si no filtramos específicamente por categorías de gastos
         if (($tipo_filtro === 'todos' || $tipo_filtro === 'compra') && $categoria_gasto_id == 0) {
             $whereAlmacen = ($almacen_id > 0) ? " AND c.almacen_id = ?" : "";
             $whereMetodo = ($metodo_filtro !== 'todos') ? " AND LOWER(COALESCE(c.metodo_pago,'efectivo')) LIKE ?" : "";
@@ -72,10 +71,13 @@ class EgresoModel
             IFNULL((SELECT SUM(cantidad_pendiente) FROM faltantes_ingreso WHERE compra_id = c.id), 0) AS piezas_faltantes,
             a.nombre AS almacen_nombre, 
             c.estado,
+            sol.id AS solicitud_id,
+            sol.folio AS solicitud_folio,
             CASE WHEN cpp.id IS NOT NULL AND cpp.estado != 'pagado' THEN 1 ELSE 0 END AS tiene_deuda,
             CASE WHEN cpp.id IS NOT NULL AND cpp.estado = 'pagado' THEN 1 ELSE 0 END AS pagado_cpp
         FROM compras c
         JOIN almacenes a ON c.almacen_id = a.id
+        LEFT JOIN solicitudes_compra sol ON sol.compra_id_final = c.folio
         LEFT JOIN cuentas_por_pagar cpp ON cpp.id_referencia_origen = c.id
         LEFT JOIN proveedores pro ON c.proveedor = pro.id
        
@@ -97,7 +99,6 @@ class EgresoModel
         }
 
         /* --- BLOQUE 2: GASTOS --- */
-        // Solo entra si no estamos buscando específicamente deudas de compras
         if (($tipo_filtro === 'todos' || $tipo_filtro === 'gasto') && $deuda_filtro === 'todos') {
             $whereAlmacen = ($almacen_id > 0) ? " AND g.almacen_id = ?" : "";
             $whereCat = ($categoria_gasto_id > 0) ? " AND g.categoria_id = ?" : "";
@@ -112,7 +113,7 @@ class EgresoModel
             IFNULL(nombre,''),
             '|||',
             IFNULL(direccion,''),
-             '|||',
+            '|||',
             IFNULL(id,'')
            
         )
@@ -122,6 +123,8 @@ class EgresoModel
     WHERE de.gasto_id = g.id and de.activo=1
 ) AS documento_url, g.categoria_id,
             0 AS piezas_faltantes, a.nombre AS almacen_nombre, g.estado,
+            NULL AS solicitud_id,
+             NULL AS solicitud_folio,
             0 AS tiene_deuda, 0 AS pagado_cpp
         FROM gastos g
         JOIN almacenes a ON g.almacen_id = a.id
@@ -147,7 +150,6 @@ class EgresoModel
         }
 
         /* --- BLOQUE 3: PAGOS DE DEUDAS --- */
-        // Solo entra si no hay filtros específicos de otros tipos
         if (($tipo_filtro === 'todos' || $tipo_filtro === 'pago_deuda') && $categoria_gasto_id == 0 && $deuda_filtro === 'todos') {
             $whereAlmacen = ($almacen_id > 0) ? " AND p.almacen_id = ?" : "";
             $whereMetodo = ($metodo_filtro !== 'todos') ? " AND LOWER(COALESCE(p.metodo_pago,'efectivo')) LIKE ?" : "";
@@ -158,6 +160,8 @@ class EgresoModel
             p.monto AS total, COALESCE(p.metodo_pago, 'efectivo') AS metodo_pago,
             'pago_deuda' AS tipo, NULL AS documento_url, 0 AS categoria_id,
             0 AS piezas_faltantes, a.nombre AS almacen_nombre, 'confirmado' AS estado,
+            NULL AS solicitud_id,
+             NULL AS solicitud_folio,
             0 AS tiene_deuda, 1 AS pagado_cpp
         FROM pagos_cuentas_por_pagar p
         JOIN almacenes a ON p.almacen_id = a.id
@@ -180,14 +184,14 @@ class EgresoModel
         if (empty($parts))
             return [];
 
-        // Unir todo con UNION ALL
-        $sql = implode(" UNION ALL ", $parts) . " ORDER BY fecha DESC, id DESC";
+        // 🔹 Envolver el UNION en un SELECT externo para que el ORDER BY aplique a TODO
+        $union = implode(" UNION ALL ", $parts);
+        $sql = "SELECT * FROM ($union) AS eg ORDER BY fecha DESC, id DESC";
 
         $stmt = $this->db->prepare($sql);
         if (!$stmt)
             return [];
 
-        // Vinculación dinámica
         $stmt->bind_param($types, ...$params);
         $stmt->execute();
 

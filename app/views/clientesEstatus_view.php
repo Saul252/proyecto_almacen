@@ -217,9 +217,13 @@
 
                                 // CORRECCIÓN AQUÍ: Apuntamos al controlador del expediente con el ID del cliente
                                 btnAccion = `<a href="/myvet/app/controllers/clienteExpedienteController.php?id=${c.id}" 
-                    class="btn btn-sm btn-primary rounded-pill px-3 shadow-sm">
-                    <i class="bi bi-graph-up-arrow me-1"></i> Analizar
-                 </a>`;
+                            class="btn btn-sm btn-success rounded-pill px-3 shadow-sm">
+                            <i class="bi bi-wallet2" style="font-size: 0.85rem;"></i> Estado de Cuenta
+                         </a>
+                         <a href="/myvet/app/controllers/expedienteClienteProdutosController.php?id=${c.id}" 
+                            class="btn btn-sm btn-primary rounded-pill px-3 shadow-sm">
+                            <i class="bi bi-graph-up-arrow me-1"></i> Ventas detalladas
+                         </a>`;
                             }
 
                             html += `
