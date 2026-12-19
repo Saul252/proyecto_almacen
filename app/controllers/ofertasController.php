@@ -36,7 +36,8 @@ $action = $_GET['action'] ?? $_POST['action'] ?? '';
 // ==========================================================
 if ($action === 'listar') {
     try {
-        $data = $ofertaModel->listar();
+        $almacen_id = $_GET['almacen_id'] ?? $_POST['almacen_id'] ?? '';
+        $data = $ofertaModel->listar($almacen_id);
         responderJson([
             'success' => true,
             'data' => $data
@@ -54,8 +55,9 @@ if ($action === 'listar') {
 // ==========================================================
 if ($action === 'buscar') {
     try {
+        $almacen_id = $_GET['almacen_id'] ?? $_POST['almacen_id'] ?? '';
         $q = $_GET['q'] ?? $_POST['q'] ?? '';
-        $data = $ofertaModel->buscar($q);
+        $data = $ofertaModel->buscar($q, $almacen_id);
         responderJson([
             'success' => true,
             'data' => $data
@@ -103,6 +105,7 @@ if ($action === 'guardar') {
         $producto_id = intval($_POST['producto_id'] ?? 0);
         $descuento = floatval($_POST['descuento'] ?? 0);
         $cantidad = floatval($_POST['cantidad'] ?? 0);
+        $almacen_id = resolverAlmacenId();
 
         if ($producto_id <= 0) {
             throw new Exception("Producto no válido.");
@@ -114,7 +117,7 @@ if ($action === 'guardar') {
             throw new Exception("La cantidad debe ser mayor a cero.");
         }
 
-        $idInsertado = $ofertaModel->guardar($producto_id, $descuento, $cantidad);
+        $idInsertado = $ofertaModel->guardar($producto_id, $descuento, $cantidad, $almacen_id);
         if (!$idInsertado) {
             throw new Exception("No se pudo guardar la oferta.");
         }
@@ -123,6 +126,52 @@ if ($action === 'guardar') {
             'success' => true,
             'id' => $idInsertado,
             'message' => 'Oferta guardada correctamente.'
+        ]);
+    } catch (Throwable $e) {
+        responderJson([
+            'success' => false,
+            'message' => $e->getMessage()
+        ], 400);
+    }
+}
+// Almacén recibido por POST; si no viene, usa la sesión; si es 0, usa 1
+function resolverAlmacenId(): int
+{
+    $almacenId = intval($_POST['almacen_id'] ?? 0);
+    if ($almacenId <= 0) {
+        $almacenId = intval($_SESSION['almacen_id'] ?? 0);
+    }
+    return $almacenId > 0 ? $almacenId : 1;
+}
+if ($action === 'actualizar') {
+    try {
+        $id = intval($_POST['id'] ?? 0);
+        $producto_id = intval($_POST['producto_id'] ?? 0);
+        $descuento = floatval($_POST['descuento'] ?? 0);
+        $cantidad = floatval($_POST['cantidad'] ?? 0);
+        $almacen_id = resolverAlmacenId();
+
+        if ($id <= 0) {
+            throw new Exception("ID de oferta no válido.");
+        }
+        if ($producto_id <= 0) {
+            throw new Exception("Producto no válido.");
+        }
+        if ($descuento < 0) {
+            throw new Exception("El descuento no puede ser negativo.");
+        }
+        if ($cantidad <= 0) {
+            throw new Exception("La cantidad debe ser mayor a cero.");
+        }
+
+        $ok = $ofertaModel->actualizar($id, $producto_id, $descuento, $cantidad, $almacen_id);
+        if (!$ok) {
+            throw new Exception("No se pudo actualizar la oferta.");
+        }
+
+        responderJson([
+            'success' => true,
+            'message' => 'Oferta actualizada correctamente.'
         ]);
     } catch (Throwable $e) {
         responderJson([

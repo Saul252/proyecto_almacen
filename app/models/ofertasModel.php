@@ -9,14 +9,27 @@ class OfertaModel
     }
 
     // Listar todas las ofertas
-    public function listar()
+    // Listar ofertas (opcionalmente filtradas por almacén)
+    public function listar($almacen_id = null)
     {
-        $sql = "SELECT o.id, o.producto_id, o.descuento, o.cantidad, p.nombre AS producto, p.unidad_medida as um,p.unidad_reporte as ur,p.factor_conversion as factor
-        FROM ofertas o
-                LEFT JOIN productos p ON p.id = o.producto_id
-                ORDER BY o.id DESC";
-        $res = $this->db->query($sql);
+        $sql = "SELECT o.id, o.producto_id, o.almacen_id, o.descuento, o.cantidad,
+                   p.nombre AS producto, p.unidad_medida AS um,
+                   p.unidad_reporte AS ur, p.factor_conversion AS factor
+            FROM ofertas o
+            LEFT JOIN productos p ON p.id = o.producto_id";
+
         $items = [];
+
+        if (!empty($almacen_id)) {
+            $almacen_id = intval($almacen_id);
+            $stmt = $this->db->prepare($sql . " WHERE o.almacen_id = ? ORDER BY o.id DESC");
+            $stmt->bind_param("i", $almacen_id);
+            $stmt->execute();
+            $res = $stmt->get_result();
+        } else {
+            $res = $this->db->query($sql . " ORDER BY o.id DESC");
+        }
+
         if ($res) {
             while ($row = $res->fetch_assoc()) {
                 $items[] = $row;
@@ -25,25 +38,35 @@ class OfertaModel
         return $items;
     }
 
-    // Buscar ofertas por término (ID, producto_id o nombre de producto)
-    public function buscar($termino)
+    // Buscar ofertas por término (ID, producto_id, almacen_id o nombre), con filtro opcional de almacén
+    public function buscar($termino, $almacen_id = null)
     {
         $termino = trim($termino);
         if ($termino === '') {
-            return $this->listar();
+            return $this->listar($almacen_id);
         }
 
         $like = "%{$termino}%";
-        $stmt = $this->db->prepare("
-            SELECT o.id, o.producto_id, o.descuento, o.cantidad, p.nombre AS producto
-            FROM ofertas o
-            LEFT JOIN productos p ON p.id = o.producto_id
-            WHERE CAST(o.id AS CHAR) LIKE ?
-               OR CAST(o.producto_id AS CHAR) LIKE ?
-               OR p.nombre LIKE ?
-            ORDER BY o.id DESC
-        ");
-        $stmt->bind_param("sss", $like, $like, $like);
+        $sql = "
+        SELECT o.id, o.producto_id, o.almacen_id, o.descuento, o.cantidad,
+               p.nombre AS producto, p.unidad_medida AS um,
+               p.unidad_reporte AS ur, p.factor_conversion AS factor
+        FROM ofertas o
+        LEFT JOIN productos p ON p.id = o.producto_id
+        WHERE (CAST(o.id AS CHAR) LIKE ?
+           OR CAST(o.producto_id AS CHAR) LIKE ?
+           OR CAST(o.almacen_id AS CHAR) LIKE ?
+           OR p.nombre LIKE ?)";
+
+        if (!empty($almacen_id)) {
+            $almacen_id = intval($almacen_id);
+            $stmt = $this->db->prepare($sql . " AND o.almacen_id = ? ORDER BY o.id DESC");
+            $stmt->bind_param("ssssi", $like, $like, $like, $like, $almacen_id);
+        } else {
+            $stmt = $this->db->prepare($sql . " ORDER BY o.id DESC");
+            $stmt->bind_param("ssss", $like, $like, $like, $like);
+        }
+
         $stmt->execute();
         $res = $stmt->get_result();
 
@@ -53,12 +76,11 @@ class OfertaModel
         }
         return $items;
     }
-
     // Obtener una oferta por ID
     public function obtenerPorId($id)
     {
         $id = intval($id);
-        $stmt = $this->db->prepare("SELECT id, producto_id, descuento, cantidad FROM ofertas WHERE id = ?");
+        $stmt = $this->db->prepare("SELECT id, producto_id, almacen_id, descuento, cantidad FROM ofertas WHERE id = ?");
         $stmt->bind_param("i", $id);
         $stmt->execute();
         return $stmt->get_result()->fetch_assoc();
@@ -81,14 +103,15 @@ class OfertaModel
     }
 
     // Crear oferta
-    public function guardar($producto_id, $descuento = 0, $cantidad = 0)
+    public function guardar($producto_id, $descuento = 0, $cantidad = 0, $almacen_id = 1)
     {
         $producto_id = intval($producto_id);
         $descuento = floatval($descuento);
         $cantidad = floatval($cantidad);
+        $almacen_id = intval($almacen_id) > 0 ? intval($almacen_id) : 1;
 
-        $stmt = $this->db->prepare("INSERT INTO ofertas (producto_id, descuento, cantidad) VALUES (?, ?, ?)");
-        $stmt->bind_param("idd", $producto_id, $descuento, $cantidad);
+        $stmt = $this->db->prepare("INSERT INTO ofertas (producto_id, almacen_id, descuento, cantidad) VALUES (?, ?, ?, ?)");
+        $stmt->bind_param("iidd", $producto_id, $almacen_id, $descuento, $cantidad);
         if ($stmt->execute()) {
             return $this->db->insert_id;
         }
@@ -96,15 +119,16 @@ class OfertaModel
     }
 
     // Actualizar oferta
-    public function actualizar($id, $producto_id, $descuento = 0, $cantidad = 0)
+    public function actualizar($id, $producto_id, $descuento = 0, $cantidad = 0, $almacen_id = 1)
     {
         $id = intval($id);
         $producto_id = intval($producto_id);
         $descuento = floatval($descuento);
         $cantidad = floatval($cantidad);
+        $almacen_id = intval($almacen_id) > 0 ? intval($almacen_id) : 1;
 
-        $stmt = $this->db->prepare("UPDATE ofertas SET producto_id = ?, descuento = ?, cantidad = ? WHERE id = ?");
-        $stmt->bind_param("iddi", $producto_id, $descuento, $cantidad, $id);
+        $stmt = $this->db->prepare("UPDATE ofertas SET producto_id = ?, almacen_id = ?, descuento = ?, cantidad = ? WHERE id = ?");
+        $stmt->bind_param("iiddi", $producto_id, $almacen_id, $descuento, $cantidad, $id);
         return $stmt->execute();
     }
 

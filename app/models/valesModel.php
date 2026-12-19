@@ -9,6 +9,16 @@ class ValesModel
     }
 
     // =====================================================
+    // ALMACÉN ACTUAL (desde sesión, por defecto 1)
+    // =====================================================
+    private function obtenerAlmacenId(): int
+    {
+
+        $almacenId = intval($_SESSION['almacen_id'] ?? 0);
+        return $almacenId > 0 ? $almacenId : 1;
+    }
+
+    // =====================================================
     // LISTAR CON FILTROS
     // =====================================================
     public function listarVales($filtros = [])
@@ -47,6 +57,11 @@ class ValesModel
             $params[] = intval($filtros['usado_por']);
             $types .= "i";
         }
+        if (!empty($filtros['almacen_id'])) {
+            $sql .= " AND almacen_id = ?";
+            $params[] = intval($filtros['almacen_id']);
+            $types .= "i";
+        }
 
         $sql .= " ORDER BY fecha_creacion DESC";
 
@@ -79,12 +94,25 @@ class ValesModel
     // =====================================================
     public function obtenerValePorCodigo($codigo)
     {
-        $sql = "SELECT * FROM vales WHERE codigo_cupon = ? LIMIT 1";
-        $stmt = $this->db->prepare($sql);
-        if (!$stmt)
-            return null;
         $codigo = trim($codigo);
-        $stmt->bind_param("s", $codigo);
+        $almacenId = isset($_SESSION['almacen_id']) ? (int) $_SESSION['almacen_id'] : 0;
+
+        if ($almacenId === 0) {
+            $sql = "SELECT * FROM vales WHERE codigo_cupon = ? LIMIT 1";
+            $stmt = $this->db->prepare($sql);
+            if (!$stmt) {
+                return null;
+            }
+            $stmt->bind_param("s", $codigo);
+        } else {
+            $sql = "SELECT * FROM vales WHERE codigo_cupon = ? AND almacen_id = ? LIMIT 1";
+            $stmt = $this->db->prepare($sql);
+            if (!$stmt) {
+                return null;
+            }
+            $stmt->bind_param("si", $codigo, $almacenId);
+        }
+
         $stmt->execute();
         return $stmt->get_result()->fetch_assoc();
     }
@@ -101,8 +129,11 @@ class ValesModel
             $observaciones = $data['observaciones'] ?? '';
             $estado = $data['estado'] ?? 'activo';
 
-            // 🔥 NUEVO: cliente al que se asocia el vale
+            // Cliente al que se asocia el vale
             $cliente_id = !empty($data['cliente_id']) ? intval($data['cliente_id']) : null;
+
+            // Almacén desde la sesión (1 por defecto si es 0 o no existe)
+            $almacen_id = $data['almacen_id'] ?? intval($_SESSION['almacen_id'] ?? 0);
 
             if ($codigo === '')
                 throw new Exception("El código del cupón es obligatorio.");
@@ -119,14 +150,14 @@ class ValesModel
             if ($chk)
                 throw new Exception("Ya existe un vale con ese código.");
 
-            $sql = "INSERT INTO vales (codigo_cupon, monto, fecha_expiracion, estado, observaciones, cliente_id)
-                VALUES (?, ?, ?, ?, ?, ?)";
+            $sql = "INSERT INTO vales (codigo_cupon, monto, fecha_expiracion, estado, observaciones, cliente_id, almacen_id)
+                VALUES (?, ?, ?, ?, ?, ?, ?)";
             $stmt = $this->db->prepare($sql);
             if (!$stmt)
                 throw new Exception("Error al preparar: " . $this->db->error);
 
-            // 🔥 "sdsssi" porque cliente_id es INT (i) y admite NULL
-            $stmt->bind_param("sdsssi", $codigo, $monto, $fecha_expiracion, $estado, $observaciones, $cliente_id);
+            // s d s s s i i  (cliente_id admite NULL)
+            $stmt->bind_param("sdsssii", $codigo, $monto, $fecha_expiracion, $estado, $observaciones, $cliente_id, $almacen_id);
             if (!$stmt->execute())
                 throw new Exception("Error al guardar: " . $stmt->error);
 
@@ -170,6 +201,7 @@ class ValesModel
             if ($otro && (int) $otro['id'] !== $id)
                 throw new Exception("El código ya está en uso por otro vale.");
 
+            // No se modifica almacen_id: se conserva el almacén de origen
             $sql = "UPDATE vales SET codigo_cupon = ?, monto = ?, fecha_expiracion = ?, estado = ?, observaciones = ? WHERE id = ?";
             $stmt = $this->db->prepare($sql);
             if (!$stmt)
@@ -184,6 +216,10 @@ class ValesModel
             return ['success' => false, 'message' => $e->getMessage()];
         }
     }
+
+    // =====================================================
+    // MARCAR COMO USADO
+    // =====================================================
     public function marcarValeUsado(array $data): array
     {
         try {
@@ -228,6 +264,7 @@ class ValesModel
             return ['success' => false, 'message' => $e->getMessage()];
         }
     }
+
     // =====================================================
     // ELIMINAR (solo si no ha sido usado)
     // =====================================================

@@ -142,86 +142,100 @@
     <?php if (function_exists('renderizarLayout'))
         renderizarLayout('Vales'); ?>
 
-    <div class="main-content">
+    <div class="main-content  p-4">
         <!-- ENCABEZADO -->
-        <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
-            <div class="d-flex align-items-center">
-                <div class="bg-primary text-white rounded-3 p-3 me-3 shadow-sm">
-                    <i class="fas fa-ticket-alt fa-lg"></i>
+        <div class="velo-tema m-4 p-4">
+            <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+                <div class="d-flex align-items-center">
+                    <div class="bg-primary text-white rounded-3 p-3 me-3 shadow-sm">
+                        <i class="fas fa-ticket-alt fa-lg"></i>
+                    </div>
+                    <div>
+                        <h2 class="header-title mb-0">Gestión de Vales</h2>
+                        <p class="text-body-secondary mb-0">Consulta, edita y controla el uso de cada vale</p>
+                    </div>
                 </div>
-                <div>
-                    <h2 class="header-title mb-0">Gestión de Vales</h2>
-                    <p class="text-body-secondary mb-0">Consulta, edita y controla el uso de cada vale</p>
-                </div>
+
+                <button type="button" class="btn btn-apple-primary shadow-sm" id="btnAbrirModalCrear">
+                    <i class="fas fa-plus me-2"></i> Nuevo Vale
+                </button>
+
             </div>
 
-            <button type="button" class="btn btn-apple-primary shadow-sm" id="btnAbrirModalCrear">
-                <i class="fas fa-plus me-2"></i> Nuevo Vale
-            </button>
-        </div>
+            <!-- TARJETA LISTADO Y FILTROS -->
+            <div class="card card-apple shadow-sm rounded-4">
+                <div class="p-3 border-bottom rounded-top-4">
+                    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+                        <h6 class="m-0 fw-bold me-auto">
+                            <i class="fas fa-list me-2 text-primary"></i>Catálogo de Vales
+                        </h6>
+                        <button type="button" class="btn btn-outline-secondary btn-sm rounded-pill px-3"
+                            id="btnLimpiarFiltros">
+                            <i class="fas fa-sync-alt me-1"></i> Limpiar filtros
+                        </button>
+                    </div>
 
-        <!-- TARJETA LISTADO Y FILTROS -->
-        <div class="card card-apple shadow-sm rounded-4">
-            <div class="p-3 border-bottom rounded-top-4">
-                <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
-                    <h6 class="m-0 fw-bold me-auto">
-                        <i class="fas fa-list me-2 text-primary"></i>Catálogo de Vales
-                    </h6>
-                    <button type="button" class="btn btn-outline-secondary btn-sm rounded-pill px-3"
-                        id="btnLimpiarFiltros">
-                        <i class="fas fa-sync-alt me-1"></i> Limpiar filtros
-                    </button>
-                </div>
-
-                <div class="row g-2 align-items-end pt-2">
-                    <div class="col-md-3">
-                        <label class="form-label text-xs fw-semibold text-secondary mb-1">Código</label>
-                        <div class="input-group input-group-sm">
-                            <span class="input-group-text"><i class="fas fa-search text-muted"></i></span>
-                            <input type="text" id="f_codigo" class="form-control form-control-sm"
-                                placeholder="Buscar código...">
+                    <div class="row g-2 align-items-end pt-2">
+                        <div class="col-md-3">
+                            <label class="form-label text-xs fw-semibold text-secondary mb-1">Código</label>
+                            <div class="input-group input-group-sm">
+                                <span class="input-group-text"><i class="fas fa-search text-muted"></i></span>
+                                <input type="text" id="f_codigo" class="form-control form-control-sm"
+                                    placeholder="Buscar código...">
+                            </div>
+                        </div>
+                        <div class="col-md-2">
+                            <label class="form-label text-xs fw-semibold text-secondary mb-1">Estado</label>
+                            <select id="f_estado" class="form-select form-select-sm">
+                                <option value="">Todos</option>
+                                <option value="activo">Activo</option>
+                                <option value="usado">Usado</option>
+                                <option value="expirado">Expirado</option>
+                            </select>
+                        </div>
+                        <div class="col-md-2">
+                            <label class="form-label text-xs fw-semibold text-secondary mb-1">Desde</label>
+                            <input type="date" id="f_fecha_inicio" class="form-control form-control-sm">
+                        </div>
+                        <div class="col-md-2">
+                            <label class="form-label text-xs fw-semibold text-secondary mb-1">Hasta</label>
+                            <input type="date" id="f_fecha_fin" class="form-control form-control-sm">
+                        </div>
+                        <div class="col-md-3">
+                            <label class="form-label text-xs fw-semibold text-secondary mb-1">Almacen</label>
+                            <select name="almacen_id" id="almacen_id" class="form-select shadow-sm rounded-3 py-2"
+                                required onchange="cargarTablaVales()">
+                                <?php foreach ($listaAlmacenes as $a): ?>
+                                    <option value="<?= $a['id'] ?>">
+                                        <?= htmlspecialchars($a['nombre']) ?>
+                                    </option>
+                                <?php endforeach; ?>
+                            </select>
                         </div>
                     </div>
-                    <div class="col-md-3">
-                        <label class="form-label text-xs fw-semibold text-secondary mb-1">Estado</label>
-                        <select id="f_estado" class="form-select form-select-sm">
-                            <option value="">Todos</option>
-                            <option value="activo">Activo</option>
-                            <option value="usado">Usado</option>
-                            <option value="expirado">Expirado</option>
-                        </select>
-                    </div>
-                    <div class="col-md-3">
-                        <label class="form-label text-xs fw-semibold text-secondary mb-1">Desde</label>
-                        <input type="date" id="f_fecha_inicio" class="form-control form-control-sm">
-                    </div>
-                    <div class="col-md-3">
-                        <label class="form-label text-xs fw-semibold text-secondary mb-1">Hasta</label>
-                        <input type="date" id="f_fecha_fin" class="form-control form-control-sm">
-                    </div>
                 </div>
-            </div>
 
-            <!-- TABLA VALES -->
-            <div class="table-responsive tabla-scroll p-0">
-                <table class="table table-hover align-middle mb-0" id="tablaVales"
-                    style="font-size: 0.95rem; width: 100%;">
-                    <thead>
-                        <tr>
-                            <th class="ps-4 py-3 text-uppercase small fw-bold text-body-secondary">ID</th>
-                            <th class="py-3 text-uppercase small fw-bold text-body-secondary">Código</th>
-                            <th class="py-3 text-uppercase small fw-bold text-body-secondary text-end">Monto</th>
-                            <th class="py-3 text-uppercase small fw-bold text-body-secondary">Expira</th>
-                            <th class="py-3 text-uppercase small fw-bold text-body-secondary">Estado</th>
-                            <th class="py-3 text-uppercase small fw-bold text-body-secondary">Observaciones</th>
-                            <th class="pe-4 py-3 text-uppercase small fw-bold text-body-secondary text-end">Acciones
-                            </th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        <!-- Carga dinámica vía AJAX -->
-                    </tbody>
-                </table>
+                <!-- TABLA VALES -->
+                <div class="table-responsive tabla-scroll p-0">
+                    <table class="table table-hover align-middle mb-0" id="tablaVales"
+                        style="font-size: 0.95rem; width: 100%;">
+                        <thead>
+                            <tr>
+                                <th class="ps-4 py-3 text-uppercase small fw-bold text-body-secondary">ID</th>
+                                <th class="py-3 text-uppercase small fw-bold text-body-secondary">Código</th>
+                                <th class="py-3 text-uppercase small fw-bold text-body-secondary text-end">Monto</th>
+                                <th class="py-3 text-uppercase small fw-bold text-body-secondary">Expira</th>
+                                <th class="py-3 text-uppercase small fw-bold text-body-secondary">Estado</th>
+                                <th class="py-3 text-uppercase small fw-bold text-body-secondary">Observaciones</th>
+                                <th class="pe-4 py-3 text-uppercase small fw-bold text-body-secondary text-end">Acciones
+                                </th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <!-- Carga dinámica vía AJAX -->
+                        </tbody>
+                    </table>
+                </div>
             </div>
         </div>
     </div>
@@ -242,6 +256,13 @@
                 <form id="formCrearVale">
                     <div class="modal-body p-4">
                         <div class="mb-3">
+                            <select name="almacen_id_crear" id="almacen_id_crear"
+                                class="form-select shadow-sm rounded-3 py-2" required onchange="cargarTablaOfertas()">
+                                <?php foreach ($listaAlmacenes as $a): ?>
+                                    <option value="<?= $a['id'] ?>"><?= htmlspecialchars($a['nombre']) ?>
+                                    </option>
+                                <?php endforeach; ?>
+                            </select>
                             <label class="form-label small text-uppercase fw-bold text-body-secondary">Código</label>
                             <div class="input-group">
                                 <input type="text" name="codigo_cupon" id="crear_codigo" class="form-control"
@@ -308,6 +329,13 @@
                 </div>
 
                 <form id="formEditarVale">
+                    <select name="almacen_id_editar" id="almacen_id_editar" class="form-select shadow-sm rounded-3 py-2"
+                        required onchange="cargarTablaOfertas()">
+                        <?php foreach ($listaAlmacenes as $a): ?>
+                            <option value="<?= $a['id'] ?>"><?= htmlspecialchars($a['nombre']) ?>
+                            </option>
+                        <?php endforeach; ?>
+                    </select>
                     <input type="hidden" name="id" id="editar_id">
 
                     <div class="modal-body p-4">
@@ -423,6 +451,7 @@
             const params = new URLSearchParams({
                 action: 'listarVales',
                 codigo: $('#f_codigo').val().trim(),
+                almacen_id: $('#almacen_id').val().trim(),
                 estado: $('#f_estado').val(),
                 fecha_inicio: $('#f_fecha_inicio').val(),
                 fecha_fin: $('#f_fecha_fin').val()
@@ -461,6 +490,7 @@
 
                 const v = res.data;
                 $('#editar_id').val(v.id);
+                $('#almacen_id_editar').val(v.almacen_id);
                 $('#editar_codigo').val(v.codigo_cupon);
                 $('#editar_monto').val(v.monto);
                 $('#editar_fecha').val(soloFecha(v.fecha_expiracion) === '0000-00-00' ? '' : soloFecha(v.fecha_expiracion));

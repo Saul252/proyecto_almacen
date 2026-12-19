@@ -12,10 +12,48 @@ require_once __DIR__ . '/../controllers/LayoutController.php';
 require_once __DIR__ . '/../../includes/auth.php';
 require_once __DIR__ . '/../../config/conexion.php';
 require_once __DIR__ . '/../models/valesModel.php';
-
+require_once __DIR__ . '/../models/almacen_model.php';
+$almacenModel = new AlmacenModel($conexion);
 $valesModel = new ValesModel($conexion);
 // $paginaActual = 'vales';
 // protegerPagina('vales');
+
+// ========================================
+// HELPERS
+// ========================================
+
+/**
+ * Limpia buffers, envía JSON y termina la ejecución.
+ */
+function responderJson(array $payload): void
+{
+    while (ob_get_level()) {
+        ob_end_clean();
+    }
+    header('Content-Type: application/json; charset=utf-8');
+    echo json_encode($payload);
+    exit;
+}
+
+/**
+ * Convierte '2025-01-31T10:30' (datetime-local) o '2025-01-31' a formato MySQL.
+ * Devuelve '' si viene vacío (el modelo lo convierte a NULL).
+ */
+function normalizarFecha(?string $fecha): string
+{
+    $fecha = trim((string) $fecha);
+    if ($fecha === '') {
+        return '';
+    }
+    $fecha = str_replace('T', ' ', $fecha);
+    if (preg_match('/^\d{4}-\d{2}-\d{2}$/', $fecha)) {
+        $fecha .= ' 23:59:59'; // solo fecha: vence al final del día
+    } elseif (preg_match('/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}$/', $fecha)) {
+        $fecha .= ':00';
+    }
+    return $fecha;
+}
+
 // ========================================
 // ACTION
 // ========================================
@@ -27,195 +65,126 @@ switch ($action) {
     // ========================================
     // LISTAR VALES (con filtros opcionales)
     // ========================================
-
     case 'listarVales':
-
-        while (ob_get_level())
-            ob_end_clean();
-
-        header('Content-Type: application/json; charset=utf-8');
-
         try {
-
             $filtros = [
                 'estado' => $_GET['estado'] ?? '',
                 'codigo' => $_GET['codigo'] ?? '',
                 'fecha_inicio' => $_GET['fecha_inicio'] ?? '',
                 'fecha_fin' => $_GET['fecha_fin'] ?? '',
                 'cliente_id' => $_GET['cliente_id'] ?? '',
-                'usado_por' => $_GET['usado_por'] ?? ''
+                'usado_por' => $_GET['usado_por'] ?? '',
+                'almacen_id' => $_GET['almacen_id'] ?? ''   // ✅ soportado por el modelo
             ];
 
-            $vales = $valesModel->listarVales($filtros);
-
-            echo json_encode([
+            responderJson([
                 'status' => 'success',
-                'data' => $vales
+                'data' => $valesModel->listarVales($filtros)
             ]);
-
         } catch (Exception $e) {
-
-            echo json_encode([
-                'status' => 'error',
-                'message' => $e->getMessage()
-            ]);
+            responderJson(['status' => 'error', 'message' => $e->getMessage()]);
         }
-
-        exit;
-
+        break;
 
     // ========================================
     // OBTENER UN VALE POR ID
     // ========================================
-
     case 'obtenerVale':
-
-        while (ob_get_level())
-            ob_end_clean();
-
-        header('Content-Type: application/json; charset=utf-8');
-
         try {
-
             $id = intval($_GET['id'] ?? 0);
-
             if ($id <= 0) {
                 throw new Exception("ID inválido");
             }
 
             $vale = $valesModel->obtenerVale($id);
-
             if (!$vale) {
                 throw new Exception("El vale no existe");
             }
 
-            echo json_encode([
-                'status' => 'success',
-                'data' => $vale
-            ]);
-
+            responderJson(['status' => 'success', 'data' => $vale]);
         } catch (Exception $e) {
-
-            echo json_encode([
-                'status' => 'error',
-                'message' => $e->getMessage()
-            ]);
+            responderJson(['status' => 'error', 'message' => $e->getMessage()]);
         }
+        break;
 
-        exit;
+    // ========================================
+    // OBTENER UN VALE POR CÓDIGO
+    // ========================================
     case 'obtenerValePorCodigo':
-
-        while (ob_get_level())
-            ob_end_clean();
-
-        header('Content-Type: application/json; charset=utf-8');
-
         try {
-
-            $cupon = ($_GET['cupon'] ?? 0);
-
-            if ($cupon <= 0) {
-                throw new Exception("ID inválido");
+            $cupon = strtoupper(trim($_GET['cupon'] ?? ''));
+            if ($cupon === '') {
+                throw new Exception("Código de cupón inválido");
             }
 
             $vale = $valesModel->obtenerValePorCodigo($cupon);
-
             if (!$vale) {
                 throw new Exception("El vale no existe");
             }
 
-            echo json_encode([
-                'status' => 'success',
-                'data' => $vale
-            ]);
-
+            responderJson(['status' => 'success', 'data' => $vale]);
         } catch (Exception $e) {
-
-            echo json_encode([
-                'status' => 'error',
-                'message' => $e->getMessage()
-            ]);
+            responderJson(['status' => 'error', 'message' => $e->getMessage()]);
         }
-
-        exit;
-
+        break;
 
     // ========================================
     // CREAR VALE
     // ========================================
-
     case 'crearVale':
-
-        while (ob_get_level())
-            ob_end_clean();
-
-        header('Content-Type: application/json; charset=utf-8');
-
         try {
+            $codigo = strtoupper(trim($_POST['codigo_cupon'] ?? ''));
+
+            // Si no envían código o envían AUTO, se genera automáticamente
+            if ($codigo === '' || $codigo === 'AUTO') {
+                $codigo = $valesModel->generarCodigoUnico('VALE');
+            }
 
             $data = [
-                'codigo_cupon' => trim($_POST['codigo_cupon'] ?? ''),
+                'codigo_cupon' => $codigo,
                 'monto' => floatval($_POST['monto'] ?? 0),
-                'fecha_expiracion' => trim($_POST['fecha_expiracion'] ?? ''),
+                'fecha_expiracion' => normalizarFecha($_POST['fecha_expiracion'] ?? ''),
                 'estado' => $_POST['estado'] ?? 'activo',
                 'observaciones' => trim($_POST['observaciones'] ?? ''),
-                // 🔥 NUEVO: cliente_id opcional
-                'cliente_id' => $_POST['cliente_id'] ?? null
+                'cliente_id' => $_POST['cliente_id'] ?? null, // opcional
+                'almacen_id' => intval($_POST['almacen_id_crear'] ?? 0) // opcional
             ];
-
-            if ($data['codigo_cupon'] === '') {
-                throw new Exception("El código del cupón es obligatorio");
-            }
 
             if ($data['monto'] <= 0) {
                 throw new Exception("El monto debe ser mayor a 0");
             }
 
-            // Si no envían código, lo generamos automáticamente
-            if (($data['codigo_cupon'] ?? '') === 'AUTO') {
-                $data['codigo_cupon'] = $valesModel->generarCodigoUnico('VALE');
-            }
-
+            // El almacén lo toma el modelo desde $_SESSION['almacen_id']
             $resultado = $valesModel->crearVale($data);
 
-            echo json_encode([
+            responderJson([
                 'status' => $resultado['success'] ? 'success' : 'error',
                 'message' => $resultado['message'],
-                'id' => $resultado['id'] ?? null
+                'id' => $resultado['id'] ?? null,
+                'codigo' => $codigo
             ]);
-
         } catch (Exception $e) {
-
-            echo json_encode([
-                'status' => 'error',
-                'message' => $e->getMessage()
-            ]);
+            responderJson(['status' => 'error', 'message' => $e->getMessage()]);
         }
-
-        exit;
-
+        break;
 
     // ========================================
     // ACTUALIZAR VALE
     // ========================================
-
     case 'actualizarVale':
-
-        while (ob_get_level())
-            ob_end_clean();
-
-        header('Content-Type: application/json; charset=utf-8');
-
         try {
-
             $data = [
                 'id' => intval($_POST['id'] ?? 0),
                 'codigo_cupon' => trim($_POST['codigo_cupon'] ?? ''),
                 'monto' => floatval($_POST['monto'] ?? 0),
-                'fecha_expiracion' => trim($_POST['fecha_expiracion'] ?? ''),
-                'estado' => $_POST['estado'] ?? 'activo',
+                'fecha_expiracion' => normalizarFecha($_POST['fecha_expiracion'] ?? ''),
                 'observaciones' => trim($_POST['observaciones'] ?? '')
             ];
+
+            // ✅ Solo enviar estado si viene en el POST; si no, el modelo conserva el actual
+            if (isset($_POST['estado']) && $_POST['estado'] !== '') {
+                $data['estado'] = $_POST['estado'];
+            }
 
             if ($data['id'] <= 0) {
                 throw new Exception("ID inválido");
@@ -223,32 +192,21 @@ switch ($action) {
 
             $resultado = $valesModel->actualizarVale($data);
 
-            echo json_encode([
+            responderJson([
                 'status' => $resultado['success'] ? 'success' : 'error',
                 'message' => $resultado['message']
             ]);
-
         } catch (Exception $e) {
-
-            echo json_encode([
-                'status' => 'error',
-                'message' => $e->getMessage()
-            ]);
+            responderJson(['status' => 'error', 'message' => $e->getMessage()]);
         }
+        break;
 
-        exit;
+    // ========================================
+    // MARCAR VALE COMO USADO (manual)
+    // ========================================
     case 'marcarValeUsado':
-
-        while (ob_get_level())
-            ob_end_clean();
-
-        header('Content-Type: application/json; charset=utf-8');
-
         try {
-
-            // Ajusta 'usuario_id' según el nombre exacto de tu variable de sesión (ej. $_SESSION['id'] o $_SESSION['user_id'])
             $usuarioId = intval($_SESSION['usuario_id'] ?? 0);
-
             if ($usuarioId <= 0) {
                 throw new Exception("Sesión no válida o expirada.");
             }
@@ -264,73 +222,42 @@ switch ($action) {
 
             $resultado = $valesModel->marcarValeUsado($data);
 
-            echo json_encode([
+            responderJson([
                 'status' => $resultado['success'] ? 'success' : 'error',
                 'message' => $resultado['message']
             ]);
-
         } catch (Exception $e) {
-
-            echo json_encode([
-                'status' => 'error',
-                'message' => $e->getMessage()
-            ]);
+            responderJson(['status' => 'error', 'message' => $e->getMessage()]);
         }
-
-        exit;
+        break;
 
     // ========================================
     // ELIMINAR VALE
     // ========================================
-
     case 'eliminarVale':
-
-        while (ob_get_level())
-            ob_end_clean();
-
-        header('Content-Type: application/json; charset=utf-8');
-
         try {
-
             $id = intval($_POST['id'] ?? 0);
-
             if ($id <= 0) {
                 throw new Exception("ID inválido");
             }
 
             $resultado = $valesModel->eliminarVale($id);
 
-            echo json_encode([
+            responderJson([
                 'status' => $resultado['success'] ? 'success' : 'error',
                 'message' => $resultado['message']
             ]);
-
         } catch (Exception $e) {
-
-            echo json_encode([
-                'status' => 'error',
-                'message' => $e->getMessage()
-            ]);
+            responderJson(['status' => 'error', 'message' => $e->getMessage()]);
         }
-
-        exit;
-
+        break;
 
     // ========================================
     // VALIDAR CÓDIGO (para UI antes de aplicar)
     // ========================================
-
     case 'validarVale':
-
-        while (ob_get_level())
-            ob_end_clean();
-
-        header('Content-Type: application/json; charset=utf-8');
-
         try {
-
-            $codigo = trim($_POST['codigo'] ?? $_GET['codigo'] ?? '');
-
+            $codigo = strtoupper(trim($_POST['codigo'] ?? $_GET['codigo'] ?? ''));
             if ($codigo === '') {
                 throw new Exception("Ingrese un código de cupón");
             }
@@ -338,125 +265,66 @@ switch ($action) {
             $resultado = $valesModel->validarVale($codigo);
 
             if (!$resultado['success']) {
-
-                echo json_encode([
-                    'status' => 'error',
-                    'message' => $resultado['message']
-                ]);
-
-            } else {
-
-                echo json_encode([
-                    'status' => 'success',
-                    'data' => $resultado['vale']
-                ]);
+                responderJson(['status' => 'error', 'message' => $resultado['message']]);
             }
 
+            responderJson(['status' => 'success', 'data' => $resultado['vale']]);
         } catch (Exception $e) {
-
-            echo json_encode([
-                'status' => 'error',
-                'message' => $e->getMessage()
-            ]);
+            responderJson(['status' => 'error', 'message' => $e->getMessage()]);
         }
-
-        exit;
-
+        break;
 
     // ========================================
     // REDIMIR VALE (aplicar a una venta)
     // ========================================
-
     case 'redimirVale':
-
-        while (ob_get_level())
-            ob_end_clean();
-
-        header('Content-Type: application/json; charset=utf-8');
-
         try {
-
-            $codigo = trim($_POST['codigo'] ?? '');
+            $codigo = strtoupper(trim($_POST['codigo'] ?? ''));
             $venta_id = $_POST['venta_id'] ?? null;
             $cliente_id = $_POST['cliente_id'] ?? null;
-
             $usuario_id = intval($_SESSION['usuario_id'] ?? 0);
 
             if ($codigo === '') {
                 throw new Exception("Ingrese un código de cupón");
             }
-
             if ($usuario_id <= 0) {
                 throw new Exception("Sesión inválida. Vuelva a iniciar sesión.");
             }
 
-            $resultado = $valesModel->redimirVale(
-                $codigo,
-                $usuario_id,
-                $venta_id,
-                $cliente_id
-            );
+            $resultado = $valesModel->redimirVale($codigo, $usuario_id, $venta_id, $cliente_id);
 
-            echo json_encode([
+            responderJson([
                 'status' => $resultado['success'] ? 'success' : 'error',
                 'message' => $resultado['message']
             ]);
-
         } catch (Exception $e) {
-
-            echo json_encode([
-                'status' => 'error',
-                'message' => $e->getMessage()
-            ]);
+            responderJson(['status' => 'error', 'message' => $e->getMessage()]);
         }
-
-        exit;
-
+        break;
 
     // ========================================
     // GENERAR CÓDIGO ÚNICO (para el form de alta)
     // ========================================
-
     case 'generarCodigo':
-
-        while (ob_get_level())
-            ob_end_clean();
-
-        header('Content-Type: application/json; charset=utf-8');
-
         try {
+            $prefijo = preg_replace('/[^A-Z0-9]/', '', strtoupper($_GET['prefijo'] ?? 'VALE')) ?: 'VALE';
 
-            $codigo = $valesModel->generarCodigoUnico('VALE');
-
-            echo json_encode([
+            responderJson([
                 'status' => 'success',
-                'codigo' => $codigo
+                'codigo' => $valesModel->generarCodigoUnico($prefijo)
             ]);
-
         } catch (Exception $e) {
-
-            echo json_encode([
-                'status' => 'error',
-                'message' => $e->getMessage()
-            ]);
+            responderJson(['status' => 'error', 'message' => $e->getMessage()]);
         }
-
-        exit;
-
+        break;
 
     // ========================================
-    // DEFAULT
+    // DEFAULT (vista)
     // ========================================
-
     default:
 
-
         $almacen_sesion = $_SESSION['almacen_id'] ?? 0;
-
-
+        $listaAlmacenes = $almacenModel->getAlmacenes($almacen_sesion);
         require_once __DIR__ . '/../views/vales_view.php';
-
-
-
         exit;
 }

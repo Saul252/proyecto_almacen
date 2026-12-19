@@ -73,12 +73,13 @@
                             <div class="col-6 col-sm-6 col-md-4 col-xl-1">
                                 <label for="f_status"
                                     class="form-label small fw-semibold text-body-secondary mb-1 text-truncate d-block">Entrega</label>
-                                <select id="f_status" class="form-select form-select-sm rounded-3 shadow-sm"
+                                <select id="f_status"
+                                    class="form-select form-select-sm rounded-3 shadow-sm text-uppercase"
                                     onchange="getVentas()">
-                                    <option value="">Todos</option>
-                                    <option value="pendiente">Pendiente</option>
-                                    <option value="parcial">Parcial</option>
-                                    <option value="entregado">Entregado</option>
+                                    <option value="">TODOS</option>
+                                    <option value="pendiente">PENDIENTE</option>
+                                    <option value="parcial">PARCIAL</option>
+                                    <option value="entregado">ENTREGADO</option>
                                 </select>
                             </div>
 
@@ -86,9 +87,9 @@
                             <div class="col-6 col-sm-6 col-md-4 col-xl-2">
                                 <label for="select-usuarios"
                                     class="form-label small fw-semibold text-body-secondary mb-1">Vendedor</label>
-                                <select class="form-select form-select-sm rounded-3 shadow-sm" id="select-usuarios"
-                                    name="usuario_id" onchange="getVentas()">
-                                    <option value="">Todos los vendedores</option>
+                                <select class="form-select form-select-sm rounded-3 shadow-sm text-uppercase"
+                                    id="select-usuarios" name="usuario_id" onchange="getVentas()">
+                                    <option value="">TODOS LOS VENDEDORES</option>
                                 </select>
                             </div>
 
@@ -96,11 +97,12 @@
                             <div class="col-6 col-sm-4 col-md-3 col-xl-1">
                                 <label for="f_pago"
                                     class="form-label small fw-semibold text-body-secondary mb-1 text-truncate d-block">Pago</label>
-                                <select id="f_pago" class="form-select form-select-sm rounded-3 shadow-sm"
+                                <select id="f_pago"
+                                    class="form-select form-select-sm rounded-3 shadow-sm text-uppercase"
                                     onchange="getVentas()">
-                                    <option value="">Todos</option>
-                                    <option value="deuda">Con deuda</option>
-                                    <option value="pagado">Pagados</option>
+                                    <option value="">TODOS</option>
+                                    <option value="deuda">CON DEUDA</option>
+                                    <option value="pagado">PAGADOS</option>
                                 </select>
                             </div>
 
@@ -108,14 +110,15 @@
                             <div class="col-6 col-sm-4 col-md-3 col-xl-2">
                                 <label for="f_rango"
                                     class="form-label small fw-semibold text-body-secondary mb-1">Periodo</label>
-                                <select id="f_rango" class="form-select form-select-sm rounded-3 shadow-sm"
+                                <select id="f_rango"
+                                    class="form-select form-select-sm rounded-3 shadow-sm text-uppercase"
                                     onchange="togglePerso()">
-                                    <option value="semana" selected>Semana</option>
-                                    <option value="hoy">Hoy</option>
-                                    <option value="ayer">Ayer</option>
-                                    <option value="mes">Mes</option>
-                                    <option value="todos">Historial completo</option>
-                                    <option value="personalizado">Rango...</option>
+                                    <option value="semana" selected>SEMANA</option>
+                                    <option value="hoy">HOY</option>
+                                    <option value="ayer">AYER</option>
+                                    <option value="mes">MES</option>
+                                    <option value="todos">HISTORIAL COMPLETO</option>
+                                    <option value="personalizado">RANGO...</option>
                                 </select>
                             </div>
 
@@ -123,14 +126,15 @@
                             <div class="col-6 col-sm-4 col-md-3 col-xl-2">
                                 <label for="f_almacen"
                                     class="form-label small fw-semibold text-body-secondary mb-1">Ubicación</label>
-                                <select id="f_almacen" class="form-select form-select-sm rounded-3 shadow-sm"
+                                <select id="f_almacen"
+                                    class="form-select form-select-sm rounded-3 shadow-sm text-uppercase"
                                     onchange="getVentas()">
                                     <?php if ($esadmin): ?>
-                                        <option value="0">Todos</option>
+                                        <option value="0">TODOS</option>
                                     <?php endif; ?>
                                     <?php foreach ($almacenes as $a): ?>
                                         <option value="<?= $a['id'] ?>" <?= ($a['id'] == $_SESSION['almacen_id']) ? 'selected' : '' ?>>
-                                            <?= htmlspecialchars($a['nombre'], ENT_QUOTES, 'UTF-8') ?>
+                                            <?= htmlspecialchars(mb_strtoupper($a['nombre'], 'UTF-8'), ENT_QUOTES, 'UTF-8') ?>
                                         </option>
                                     <?php endforeach; ?>
                                 </select>
@@ -140,11 +144,12 @@
                             <div class="col-6 col-sm-6 col-md-3 col-xl-2">
                                 <label for="estado_factura"
                                     class="form-label small fw-semibold text-body-secondary mb-1">Factura</label>
-                                <select id="estado_factura" class="form-select form-select-sm rounded-3 shadow-sm"
+                                <select id="estado_factura"
+                                    class="form-select form-select-sm rounded-3 shadow-sm text-uppercase"
                                     onchange="getVentas()">
-                                    <option value="">Todos</option>
-                                    <option value="1">Facturada</option>
-                                    <option value="0">No facturada</option>
+                                    <option value="">TODOS</option>
+                                    <option value="1">FACTURADA</option>
+                                    <option value="0">NO FACTURADA</option>
                                 </select>
                             </div>
 
@@ -495,7 +500,7 @@
 
                         // Formateamos el texto: "Nombre (Almacén - Rol)" para que sea súper descriptivo
                         const almacen = usuario.almacen_nombre || 'Sin Almacén';
-                        opcion.textContent = `${usuario.nombre}`;
+                        opcion.textContent = (usuario.nombre || '').toUpperCase();
 
                         // Agregamos la opción al select
                         select.appendChild(opcion);

@@ -1019,16 +1019,7 @@
                     titulo = 'Remisión';
                 }
 
-                document.getElementById('formEditarSolicitud').style.display = 'none';
-                document.querySelector('.main-card').style.opacity = '0.5';
 
-                const aviso = document.createElement('div');
-                aviso.className = 'alert alert-success text-center m-4';
-                aviso.innerHTML = `
-    <h5><i class="bi bi-check-circle-fill me-2"></i> Venta registrada correctamente</h5>
-    <p class="mb-0">Folio: <strong>${res.folio || 'N/A'}</strong></p>
-`;
-                document.querySelector('.main-content').prepend(aviso);
 
                 if (url !== '') {
                     VisorCP.abrir(url, titulo, {

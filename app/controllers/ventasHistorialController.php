@@ -189,11 +189,13 @@ if (isset($_GET['action']) && $_GET['action'] === 'obtenerUsuarios') {
 
     try {
         $rol = $_SESSION['rol_id'];
-        $id = intval($_SESSION['usuario_id'] ?? 0);
-        if ($rol < 4) {
 
-            $usuarios = $modelo->listarUsuarios(0);
+        if ($rol < 4) {
+            $id = intval($_SESSION['almacen_id'] ?? 0);
+
+            $usuarios = $modelo->listarUsuarios($id);
         } else {
+            $id = intval($_SESSION['usuario_id'] ?? 0);
             $usuarios = $modelo->listarUsuarios($id);
         }
 

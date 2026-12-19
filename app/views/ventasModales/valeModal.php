@@ -70,10 +70,17 @@
         });
 
         try {
+            <?php
+            $almacenSession = (int) ($_SESSION['almacen_id'] ?? 0);
+            $almacenDefault = $almacenSession === 0 ? 1 : $almacenSession;
+            ?>
+
+
             const fd = new FormData();
             fd.append('codigo_cupon', codigo);
             fd.append('cliente_id', $('#cliente_id_editar').val() || '');
             fd.append('monto', monto.toFixed(2));
+            fd.append('almacen_id', $('#almacen_id_editar').val());
             fd.append('fecha_expiracion', expiracionSQL);
             fd.append('estado', 'activo');
             fd.append('observaciones', observacion || '');
@@ -101,7 +108,7 @@
                 title: 'Vale creado',
                 html: `<p class="mb-1">Código: <b>${codigo}</b></p>
                    <p class="mb-0">Monto: <b>$${monto.toFixed(2)}</b></p>`,
-                timer: 2500,
+                timer: 500,
                 showConfirmButton: false
             });
 
@@ -386,7 +393,7 @@ html, body {
                     iframe.remove();
                     window.__valeImprimiendo = false;
                     window.location.reload();
-                }, 1500);
+                }, 50);
             }
         }, 100);
     }
@@ -441,8 +448,9 @@ html, body {
         if (!itemsDetalle.length) return recargar();          // ← return
 
         try {
+            const almacenVal = $('#almacen_id_editar').val();
             // 2. Obtener ofertas registradas
-            const resp = await fetch('/myvet/app/controllers/ofertasController.php?action=listar');
+            const resp = await fetch(`/myvet/app/controllers/ofertasController.php?action=listar&almacen_id=${almacenVal}`);
             const res = await resp.json();
             const ofertas = (res.success && Array.isArray(res.data)) ? res.data : [];
 

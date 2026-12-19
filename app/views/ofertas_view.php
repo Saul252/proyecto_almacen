@@ -132,6 +132,13 @@
                     </p>
                 </div>
             </div>
+            <select name="almacen_id" id="almacen_id" class="form-select shadow-sm rounded-3 py-2" required
+                onchange="cargarTablaOfertas()">
+                <?php foreach ($listaAlmacenes as $a): ?>
+                    <option value="<?= $a['id'] ?>"><?= htmlspecialchars($a['nombre']) ?>
+                    </option>
+                <?php endforeach; ?>
+            </select>
 
             <button type="button" class="btn btn-apple-primary shadow-sm" id="btnAbrirModalCrear">
                 <i class="fas fa-plus me-2"></i> Nueva Oferta
@@ -200,8 +207,22 @@
 
                 <form id="formCrearOferta">
                     <div class="modal-body p-4">
+                        <div>
+                            <label class="form-label text-body-secondary fw-semibold small mb-1">
+                                <i class="bi bi-box-seam me-1 text-primary"></i> Almacén de Cargo
+                            </label>
+                            <select name="almacen_id_crear" id="almacen_id_crear"
+                                class="form-select shadow-sm rounded-3 py-2" required
+                                onchange="  cargarProductosPorAlmacen()">
+                                <?php foreach ($listaAlmacenes as $a): ?>
+                                    <option value="<?= $a['id'] ?>"><?= htmlspecialchars($a['nombre']) ?>
+                                    </option>
+                                <?php endforeach; ?>
+                            </select>
+                        </div>
 
-                        <input type="hidden" name="id" id="almacen_id_crear">
+
+
 
 
 
@@ -269,7 +290,16 @@
                     <div class="modal-body p-4">
                         <div class="mb-3">
                             <label class="form-label small text-uppercase fw-bold text-body-secondary">Almacén</label>
-                            <input id="almacen_id_editar" type="hidden" value="1">
+
+                            <select name="almacen_id_editar" id="almacen_id_editar"
+                                class="form-select shadow-sm rounded-3 py-2" required>
+                                <?php foreach ($listaAlmacenes as $a): ?>
+                                    <option value="<?= $a['id'] ?>"><?= htmlspecialchars($a['nombre']) ?>
+                                    </option>
+                                <?php endforeach; ?>
+                            </select>
+
+
                         </div>
 
                         <div class="mb-3">
@@ -472,13 +502,13 @@
             $select.trigger('change');
         }
 
-        async function recargarProductosEditar(productoSeleccionadoId = null) {
-            const id = $('#almacen_id_editar').val() || 1;
-            await recargarProductosPorAlmacen(id, productoSeleccionadoId);
+        async function recargarProductosEditar(almacen_id, productoSeleccionadoId = null) {
+
+            await recargarProductosPorAlmacen(almacen_id, productoSeleccionadoId);
         }
 
         async function cargarProductosPorAlmacen(almacenId = 1, productoSeleccionadoId = null) {
-            const idFinal = almacenId || 1;
+            const idFinal = $('#almacen_id_crear').val() || 1;
             const $select = $('#buscadorProductosCrear');
 
             const url = `${baseUrlAcceso}?action=obtenerProductosAlmacen&id=${encodeURIComponent(idFinal)}`;
@@ -586,10 +616,11 @@
         }
 
         async function cargarTablaOfertas(termino = '') {
+            const almacen_id = $('#almacen_id').val() || 1;
             const q = (termino || '').trim();
             const url = q !== ''
-                ? `${baseUrlOfertas}?action=buscar&q=${encodeURIComponent(q)}`
-                : `${baseUrlOfertas}?action=listar`;
+                ? `${baseUrlOfertas}?action=buscar&almacen_id=${almacen_id}&q=${encodeURIComponent(q)}`
+                : `${baseUrlOfertas}?action=listar&almacen_id=${almacen_id}`;
 
             try {
                 const r = await fetch(url);
@@ -642,13 +673,10 @@
                 $('#editar_oferta_id').val(o.id);
                 $('#editar_descuento').val(o.descuento);
 
-                let almacenId = $('#almacen_id_editar').val() || 1;
-                if (!$('#almacen_id_editar').val() && $('#almacen_id_editar option[value!=""]').length) {
-                    almacenId = $('#almacen_id_editar option[value!=""]').first().val();
-                    $('#almacen_id_editar').val(almacenId);
-                }
-
-                await recargarProductosEditar(o.producto_id);
+                // Seleccionar el almacén de la oferta y cargar sus productos
+                const almacenId = o.almacen_id || 1;
+                $('#almacen_id_editar').val(almacenId);
+                await recargarProductosEditar(almacenId, o.producto_id);
 
                 if (!$('#buscadorProductosEditar option[value="' + o.producto_id + '"]').length && o.producto_id) {
                     const textoProd = o.producto ? `${o.producto} (ID: ${o.producto_id})` : `Producto #${o.producto_id}`;
@@ -678,7 +706,6 @@
                 Swal.fire('Error', 'Error de conexión al consultar la oferta', 'error');
             }
         }
-
         async function eliminarOferta(id) {
             const confirmResult = await Swal.fire({
                 title: `¿Eliminar oferta #${id}?`,
@@ -795,27 +822,34 @@
             });
 
             /* -----------------------------------------------------------------
-               SUBMIT CREAR
-               cantidad_enviar = cantidad * factor
-               ----------------------------------------------------------------- */
+     SUBMIT CREAR
+     cantidad_enviar = cantidad * factor
+     ----------------------------------------------------------------- */
             $('#formCrearOferta').on('submit', async function (e) {
                 e.preventDefault();
+
+                const almacenId = $('#almacen_id_crear').val() || 1;
+                const productoId = $('#buscadorProductosCrear').val();
+
+                if (!productoId) {
+                    return Swal.fire('Atención', 'Selecciona un producto.', 'warning');
+                }
+
                 const btn = document.getElementById('btnGuardarOferta');
                 const htmlOriginal = btn.innerHTML;
                 btn.disabled = true;
                 btn.innerHTML = '<i class="fas fa-spinner fa-spin me-1"></i> Guardando...';
 
                 try {
-                    const $cant = $('#crear_cantidad');
-                    const cantOriginal = $cant.val();
-                    const cantNum = parseFloat(cantOriginal) || 0;
+                    const cantNum = parseFloat($('#crear_cantidad').val()) || 0;
                     const cantEnviar = cantidadParaEnviar(cantNum, $('#unidad_crear'));
-                    $cant.val(cantEnviar.toFixed(4));
 
                     const formData = new FormData(this);
-                    formData.append('action', 'guardar');
-
-                    $cant.val(cantOriginal);
+                    formData.delete('almacen_id_crear');
+                    formData.set('almacen_id', almacenId);
+                    formData.set('producto_id', productoId);
+                    formData.set('cantidad', cantEnviar.toFixed(4));
+                    formData.set('action', 'guardar');
 
                     const r = await fetch(baseUrlOfertas, {
                         method: 'POST',
@@ -824,8 +858,6 @@
                     const res = await r.json();
 
                     if (!res.success) {
-                        btn.disabled = false;
-                        btn.innerHTML = htmlOriginal;
                         return Swal.fire('Error', res.message || 'No se pudo guardar la oferta', 'error');
                     }
 
@@ -847,22 +879,29 @@
                ----------------------------------------------------------------- */
             $('#formEditarOferta').on('submit', async function (e) {
                 e.preventDefault();
+
+                const almacenId = $('#almacen_id_editar').val() || 1;
+                const productoId = $('#buscadorProductosEditar').val();
+
+                if (!productoId) {
+                    return Swal.fire('Atención', 'Selecciona un producto.', 'warning');
+                }
+
                 const btn = document.getElementById('btnActualizarOferta');
                 const htmlOriginal = btn.innerHTML;
                 btn.disabled = true;
                 btn.innerHTML = '<i class="fas fa-spinner fa-spin me-1"></i> Actualizando...';
 
                 try {
-                    const $cant = $('#editar_cantidad');
-                    const cantOriginal = $cant.val();
-                    const cantNum = parseFloat(cantOriginal) || 0;
+                    const cantNum = parseFloat($('#editar_cantidad').val()) || 0;
                     const cantEnviar = cantidadParaEnviar(cantNum, $('#unidad_editar'));
-                    $cant.val(cantEnviar.toFixed(4));
 
                     const formData = new FormData(this);
-                    formData.append('action', 'actualizar');
-
-                    $cant.val(cantOriginal);
+                    formData.delete('almacen_id_editar');
+                    formData.set('almacen_id', almacenId);
+                    formData.set('producto_id', productoId);
+                    formData.set('cantidad', cantEnviar.toFixed(4));
+                    formData.set('action', 'actualizar');
 
                     const r = await fetch(baseUrlOfertas, {
                         method: 'POST',
@@ -871,8 +910,6 @@
                     const res = await r.json();
 
                     if (!res.success) {
-                        btn.disabled = false;
-                        btn.innerHTML = htmlOriginal;
                         return Swal.fire('Error', res.message || 'No se pudo actualizar la oferta', 'error');
                     }
 
