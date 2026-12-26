@@ -17,7 +17,9 @@ $gruposModulos = [
         'submodulos' => [
             ['id' => 'ventas', 'url' => '/myvet/ventas', 'icon' => 'bi-cash-coin', 'class' => 'text-success', 'label' => 'Ventas'],
             ['id' => 'remisiones', 'url' => '/myvet/remisiones', 'icon' => 'bi-file-earmark-diff-fill', 'class' => 'text-success', 'label' => 'Remisiones'],
+            ['id' => 'ventasCuadricula', 'url' => '/myvet/remisionesc', 'icon' => 'bi-file-earmark-diff-fill', 'class' => 'text-success', 'label' => 'RemisionesC'],
             ['id' => 'cajaRapida', 'url' => '/myvet/cajaRapida', 'icon' => 'bi-reception-4', 'class' => 'text-warning', 'label' => 'Caja Rápida'],
+            ['id' => 'cajaRapidaCuadricula', 'url' => '/myvet/cajaRapidac', 'icon' => 'bi-reception-4', 'class' => 'text-warning', 'label' => 'Caja Rápida C'],
             ['id' => 'cotizaciones', 'url' => '/myvet/cotizaciones', 'icon' => 'bi-file-earmark-spreadsheet-fill', 'class' => 'text-info', 'label' => 'Cotizaciones'],
             ['id' => 'clientes', 'url' => '/myvet/clientes', 'icon' => 'bi-person-rolodex', 'class' => 'text-primary', 'label' => 'Clientes'],
             ['id' => 'clientesEstatus', 'url' => '/myvet/clientesEstatus', 'icon' => 'bi-person-bounding-box', 'class' => 'text-success', 'label' => 'Estatus Clientes'],

@@ -38,6 +38,20 @@
                                     <label class="form-label small text-body-secondary">SKU / Código</label>
                                     <input type="text" name="sku" class="form-control shadow-sm" required>
                                 </div>
+                                <div class="col-md-6">
+                                    <label class="form-label small text-body-secondary">Imagen del Producto (1
+                                        máx.)</label>
+                                    <input type="file" name="imagen" id="imagenProducto" class="form-control shadow-sm"
+                                        accept="image/jpeg,image/png,image/webp,image/gif">
+                                    <div class="mt-2 d-flex align-items-center gap-2 d-none" id="previewImagenWrap">
+                                        <img id="previewImagenProducto" src="" alt="Vista previa"
+                                            class="rounded-3 border" style="width:64px;height:64px;object-fit:cover;">
+                                        <button type="button" class="btn btn-sm btn-outline-danger"
+                                            id="btnQuitarImagen">
+                                            Quitar
+                                        </button>
+                                    </div>
+                                </div>
 
 
 
@@ -359,6 +373,39 @@
                     .off('input')
                     .on('input', () => this.actualizarTexto());
 
+                const inputImg = document.getElementById('imagenProducto');
+                const wrapImg = document.getElementById('previewImagenWrap');
+                const imgPreview = document.getElementById('previewImagenProducto');
+                const btnQuitar = document.getElementById('btnQuitarImagen');
+
+                if (inputImg && wrapImg && imgPreview) {
+                    inputImg.addEventListener('change', function () {
+                        const file = this.files && this.files[0];
+                        if (!file) {
+                            wrapImg.classList.add('d-none');
+                            imgPreview.src = '';
+                            return;
+                        }
+                        if (file.size > 2 * 1024 * 1024) {
+                            Swal.fire('Archivo muy pesado', 'La imagen no debe superar 2 MB.', 'warning');
+                            this.value = '';
+                            wrapImg.classList.add('d-none');
+                            imgPreview.src = '';
+                            return;
+                        }
+                        imgPreview.src = URL.createObjectURL(file);
+                        wrapImg.classList.remove('d-none');
+                    });
+                }
+
+                if (btnQuitar && inputImg && wrapImg && imgPreview) {
+                    btnQuitar.addEventListener('click', () => {
+                        inputImg.value = '';
+                        imgPreview.src = '';
+                        wrapImg.classList.add('d-none');
+                    });
+                }
+
                 const modalEl = document.getElementById('modalAgregarProducto');
                 if (modalEl) {
                     modalEl.addEventListener('show.bs.modal', () => {
@@ -439,12 +486,17 @@
 
             guardar: function () {
                 const btn = $('#btnGuardarProducto');
+                const formEl = document.getElementById('formAgregarProducto');
+                const formData = new FormData(formEl);
+
                 btn.prop('disabled', true).html('Guardando...');
 
                 $.ajax({
                     url: this.urlControlador + '?action=guardarProducto',
                     type: 'POST',
-                    data: $('#formAgregarProducto').serialize(),
+                    data: formData,
+                    processData: false,
+                    contentType: false,
                     dataType: 'json',
                     success: (res) => {
                         if (res.status === 'success') {
@@ -468,7 +520,9 @@
                             );
                             if (modal) modal.hide();
 
-                            $('#formAgregarProducto')[0].reset();
+                            formEl.reset();
+                            $('#previewImagenWrap').addClass('d-none');
+                            $('#previewImagenProducto').attr('src', '');
                             this.actualizarTexto();
 
                             if (typeof refrescarListaProductosCompra === "function") {

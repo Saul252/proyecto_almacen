@@ -11,8 +11,10 @@
 
     # --- VENTAS Y CLIENTES ---
     RewriteRule ^ventas/?$ app/controllers/ventasController.php [QSA,L]
+    RewriteRule ^remisionesc/?$ app/controllers/remicionesCuadriculaController.php [QSA,L]
     RewriteRule ^remisiones/?$ app/controllers/requisicionesController.php [QSA,L]
     RewriteRule ^cajaRapida/?$ app/controllers/cajaRapidaController.php [QSA,L]
+    RewriteRule ^cajaRapidac/?$ app/controllers/cajaRapidaCuadriculaController.php [QSA,L]
     RewriteRule ^cotizaciones/?$ app/controllers/cotizacionesController.php [QSA,L]
     RewriteRule ^clientes/?$ app/controllers/clientesController.php [QSA,L]
     RewriteRule ^misPacientesDental/?$ app/controllers/clientesPacientesDental.php [QSA,L]

@@ -1870,6 +1870,26 @@
                 boton.removeClass('d-none');
             }
         }
+        document.addEventListener('keydown', function (e) {
+            if (e.key !== 'F2' && e.key !== 'F10') return;
+            e.preventDefault(); // evita la acción propia del navegador
+
+            // No hacer nada si se deja la tecla presionada o hay una ventana abierta
+            if (e.repeat || Swal.isVisible() || document.querySelector('.modal.show')) return;
+
+            if (e.key === 'F2') {
+                $('#buscadorProductosEditar').select2('open');
+                return;
+            }
+
+            // F10: finalizar venta
+            const boton = document.getElementById('botonEnviar');
+            if (boton.classList.contains('d-none')) { // falta dinero
+                document.getElementById('monto_pagar').focus();
+                return;
+            }
+            boton.click(); // si está deshabilitado no envía, así no se duplica la venta
+        }, true);
     </script>
 
 </body>

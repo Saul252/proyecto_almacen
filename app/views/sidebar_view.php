@@ -14,7 +14,9 @@ $modulos = [
         'submodulos' => [
             ['id' => 'ventas', 'url' => '/myvet/ventas', 'icon' => 'bi-cash-coin', 'label' => 'Ventas', 'active' => ($archivoActual == 'ventasController.php')],
             ['id' => 'remisiones', 'url' => '/myvet/remisiones', 'icon' => 'bi-file-earmark-diff-fill', 'label' => 'Remisiones', 'active' => ($archivoActual == 'requisicionesController.php')],
+            ['id' => 'ventasCuadricula', 'url' => '/myvet/remisionesc', 'icon' => 'bi-grid-3x3-gap-fill', 'label' => 'Remisiones Cuadricula', 'active' => ($archivoActual == 'requisicionesCuadriculaController.php')],
             ['id' => 'cajaRapida', 'url' => '/myvet/cajaRapida', 'icon' => 'bi-reception-4', 'label' => 'Caja Rápida', 'active' => ($archivoActual == 'cajaRapidaController.php')],
+            ['id' => 'cajaRapidaCuadricula', 'url' => '/myvet/cajaRapidac', 'icon' => 'bi-grid-fill', 'label' => 'Caja Rápida Cuadricula', 'active' => ($archivoActual == 'cajaRapidaCuadriculaController.php')],
             ['id' => 'cotizaciones', 'url' => '/myvet/cotizaciones', 'icon' => 'bi-file-earmark-spreadsheet-fill', 'label' => 'Cotizaciones', 'active' => ($archivoActual == 'cotizacionesController.php')],
             ['id' => 'clientes', 'url' => '/myvet/clientes', 'icon' => 'bi-person-rolodex', 'label' => 'Clientes', 'active' => ($archivoActual == 'clientesController.php')],
             ['id' => 'clientesEstatus', 'url' => '/myvet/clientesEstatus', 'icon' => 'bi-person-bounding-box', 'label' => 'Estatus Clientes', 'active' => ($archivoActual == 'clientesEstatus.php')],

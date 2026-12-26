@@ -143,8 +143,120 @@ switch ($action) {
         $pmay = $p_mayorista > 0 ? ($p_mayorista / $factor_conversion) : 0;
         $pdi = $p_distribuidor > 0 ? ($p_distribuidor / $factor_conversion) : 0;
 
+        // Imagen: si llega archivo, convertir a WebP comprimido; si no llega o falla, generar una por defecto en WebP
+        $rutaImagen = '';
+        $dirRelativo = 'public/uploads/productos/';
+        $dirAbsoluto = rtrim($_SERVER['DOCUMENT_ROOT'] ?? '', '/\\') . '/myvet/' . $dirRelativo;
 
+        if (!is_dir($dirAbsoluto)) {
+            @mkdir($dirAbsoluto, 0775, true);
+        }
 
+        $imagenProcesada = false;
+
+        if (
+            !empty($_FILES['imagen']) &&
+            ($_FILES['imagen']['error'] ?? UPLOAD_ERR_NO_FILE) === UPLOAD_ERR_OK &&
+            extension_loaded('gd')
+        ) {
+            $tmpPath = $_FILES['imagen']['tmp_name'];
+            $size = (int) ($_FILES['imagen']['size'] ?? 0);
+            $maxBytes = 10 * 1024 * 1024; // 10 MB de entrada antes de comprimir
+
+            if ($size > 0 && $size <= $maxBytes && is_uploaded_file($tmpPath)) {
+                $rawBytes = @file_get_contents($tmpPath);
+                $srcImg = $rawBytes !== false ? @imagecreatefromstring($rawBytes) : false;
+
+                if ($srcImg !== false) {
+                    $origW = imagesx($srcImg);
+                    $origH = imagesy($srcImg);
+                    $maxDim = 1000; // Limite para catálogo/POS
+
+                    if ($origW > $maxDim || $origH > $maxDim) {
+                        $ratio = min($maxDim / $origW, $maxDim / $origH);
+                        $newW = max(1, (int) round($origW * $ratio));
+                        $newH = max(1, (int) round($origH * $ratio));
+                    } else {
+                        $newW = $origW;
+                        $newH = $origH;
+                    }
+
+                    $dstImg = imagecreatetruecolor($newW, $newH);
+                    imagealphablending($dstImg, false);
+                    imagesavealpha($dstImg, true);
+                    $transparent = imagecolorallocatealpha($dstImg, 0, 0, 0, 127);
+                    imagefilledrectangle($dstImg, 0, 0, $newW, $newH, $transparent);
+                    imagecopyresampled($dstImg, $srcImg, 0, 0, 0, 0, $newW, $newH, $origW, $origH);
+
+                    if (is_dir($dirAbsoluto)) {
+                        $baseName = uniqid('prod_', true);
+                        if (function_exists('imagewebp')) {
+                            $nombreArchivo = $baseName . '.webp';
+                            $destino = $dirAbsoluto . $nombreArchivo;
+                            if (@imagewebp($dstImg, $destino, 78)) {
+                                $rutaImagen = $dirRelativo . $nombreArchivo;
+                                $imagenProcesada = true;
+                            }
+                        } else {
+                            // Respaldo si GD no compila WebP
+                            $bg = imagecreatetruecolor($newW, $newH);
+                            $white = imagecolorallocate($bg, 255, 255, 255);
+                            imagefilledrectangle($bg, 0, 0, $newW, $newH, $white);
+                            imagecopy($bg, $dstImg, 0, 0, 0, 0, $newW, $newH);
+                            $nombreArchivo = $baseName . '.jpg';
+                            $destino = $dirAbsoluto . $nombreArchivo;
+                            if (@imagejpeg($bg, $destino, 80)) {
+                                $rutaImagen = $dirRelativo . $nombreArchivo;
+                                $imagenProcesada = true;
+                            }
+                            imagedestroy($bg);
+                        }
+                    }
+
+                    imagedestroy($dstImg);
+                    imagedestroy($srcImg);
+                }
+            }
+        }
+
+        // Respaldo: si no llegó imagen o falló la subida/conversión, crear una imagen por defecto en WebP
+        if (!$imagenProcesada && is_dir($dirAbsoluto) && extension_loaded('gd')) {
+            $w = 600;
+            $h = 600;
+            $defImg = imagecreatetruecolor($w, $h);
+            imagealphablending($defImg, false);
+            imagesavealpha($defImg, true);
+
+            $bg = imagecolorallocate($defImg, 241, 245, 249);
+            $primary = imagecolorallocate($defImg, 13, 110, 253);
+            $muted = imagecolorallocate($defImg, 100, 116, 139);
+            $white = imagecolorallocate($defImg, 255, 255, 255);
+
+            imagefilledrectangle($defImg, 0, 0, $w, $h, $bg);
+            imagefilledrectangle($defImg, 150, 150, 450, 450, $white);
+            imagerectangle($defImg, 150, 150, 450, 450, $primary);
+
+            $skuTexto = substr(trim($_POST['sku'] ?? 'PROD'), 0, 14);
+            imagestring($defImg, 5, 220, 275, 'SIN IMAGEN', $primary);
+            imagestring($defImg, 3, 220, 310, $skuTexto, $muted);
+
+            $baseName = uniqid('prod_default_', true);
+            if (function_exists('imagewebp')) {
+                $nombreArchivo = $baseName . '.webp';
+                $destino = $dirAbsoluto . $nombreArchivo;
+                if (@imagewebp($defImg, $destino, 78)) {
+                    $rutaImagen = $dirRelativo . $nombreArchivo;
+                }
+            } else {
+                $nombreArchivo = $baseName . '.jpg';
+                $destino = $dirAbsoluto . $nombreArchivo;
+                if (@imagejpeg($defImg, $destino, 80)) {
+                    $rutaImagen = $dirRelativo . $nombreArchivo;
+                }
+            }
+
+            imagedestroy($defImg);
+        }
 
         $datos = [
             'sku' => trim($_POST['sku'] ?? ''),
@@ -161,6 +273,7 @@ switch ($action) {
             'precio_minorista' => $pmin,
             'precio_mayorista' => $pmay,
             'precio_distribuidor' => $pdi,
+            'imagen' => $rutaImagen,
             'almacen' => $_POST['select_almacen_id'] ?? 1
         ];
 
@@ -172,11 +285,17 @@ switch ($action) {
         $nuevoId = $productosModel->guardarCompletoMultiALmacen($datos);
 
         if ($nuevoId) {
-            echo json_encode(['status' => 'success', 'message' => 'Producto registrado exitosamente', 'id' => $nuevoId]);
+            echo json_encode([
+                'status' => 'success',
+                'message' => 'Producto registrado exitosamente',
+                'id' => $nuevoId,
+                'imagen' => $rutaImagen
+            ]);
         } else {
             echo json_encode(['status' => 'error', 'message' => 'Error al guardar el producto.']);
         }
         exit;
+
 
     case 'getCategoriasJSON':
         while (ob_get_level())

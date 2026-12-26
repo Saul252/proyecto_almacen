@@ -495,6 +495,80 @@ class AlmacenController
             $pmay = $p_mayorista > 0 ? ($p_mayorista / $factor_conversion) : 0;
             $pdi = $p_distribuidor > 0 ? ($p_distribuidor / $factor_conversion) : 0;
 
+            // Imagen: conservar actual, quitar ('') o convertir nueva a WebP comprimido
+            $imagenActual = trim((string) ($_POST['imagen_actual'] ?? ''));
+            $quitarImagen = (($_POST['quitar_imagen'] ?? '0') === '1');
+            $rutaImagen = $quitarImagen ? '' : $imagenActual;
+
+            if (
+                !empty($_FILES['imagen']) &&
+                ($_FILES['imagen']['error'] ?? UPLOAD_ERR_NO_FILE) === UPLOAD_ERR_OK &&
+                extension_loaded('gd')
+            ) {
+                $tmpPath = $_FILES['imagen']['tmp_name'];
+                $size = (int) ($_FILES['imagen']['size'] ?? 0);
+                $maxBytes = 10 * 1024 * 1024; // 10 MB de entrada antes de comprimir
+
+                if ($size > 0 && $size <= $maxBytes && is_uploaded_file($tmpPath)) {
+                    $rawBytes = @file_get_contents($tmpPath);
+                    $srcImg = $rawBytes !== false ? @imagecreatefromstring($rawBytes) : false;
+
+                    if ($srcImg !== false) {
+                        $origW = imagesx($srcImg);
+                        $origH = imagesy($srcImg);
+                        $maxDim = 1000;
+
+                        if ($origW > $maxDim || $origH > $maxDim) {
+                            $ratio = min($maxDim / $origW, $maxDim / $origH);
+                            $newW = max(1, (int) round($origW * $ratio));
+                            $newH = max(1, (int) round($origH * $ratio));
+                        } else {
+                            $newW = $origW;
+                            $newH = $origH;
+                        }
+
+                        $dstImg = imagecreatetruecolor($newW, $newH);
+                        imagealphablending($dstImg, false);
+                        imagesavealpha($dstImg, true);
+                        $transparent = imagecolorallocatealpha($dstImg, 0, 0, 0, 127);
+                        imagefilledrectangle($dstImg, 0, 0, $newW, $newH, $transparent);
+                        imagecopyresampled($dstImg, $srcImg, 0, 0, 0, 0, $newW, $newH, $origW, $origH);
+
+                        $dirRelativo = 'public/uploads/productos/';
+                        $dirAbsoluto = rtrim($_SERVER['DOCUMENT_ROOT'] ?? '', '/\\') . '/myvet/' . $dirRelativo;
+
+                        if (!is_dir($dirAbsoluto)) {
+                            @mkdir($dirAbsoluto, 0775, true);
+                        }
+
+                        if (is_dir($dirAbsoluto)) {
+                            $baseName = uniqid('prod_', true);
+                            if (function_exists('imagewebp')) {
+                                $nombreArchivo = $baseName . '.webp';
+                                $destino = $dirAbsoluto . $nombreArchivo;
+                                if (@imagewebp($dstImg, $destino, 78)) {
+                                    $rutaImagen = $dirRelativo . $nombreArchivo;
+                                }
+                            } else {
+                                $bg = imagecreatetruecolor($newW, $newH);
+                                $white = imagecolorallocate($bg, 255, 255, 255);
+                                imagefilledrectangle($bg, 0, 0, $newW, $newH, $white);
+                                imagecopy($bg, $dstImg, 0, 0, 0, 0, $newW, $newH);
+                                $nombreArchivo = $baseName . '.jpg';
+                                $destino = $dirAbsoluto . $nombreArchivo;
+                                if (@imagejpeg($bg, $destino, 80)) {
+                                    $rutaImagen = $dirRelativo . $nombreArchivo;
+                                }
+                                imagedestroy($bg);
+                            }
+                        }
+
+                        imagedestroy($dstImg);
+                        imagedestroy($srcImg);
+                    }
+                }
+            }
+
             $data = [
                 'id' => $_POST['producto_id'] ?? 0,
                 'almacen_id' => $_POST['almacen_actual_id'] ?? 0,
@@ -511,6 +585,7 @@ class AlmacenController
                 'precio_minorista' => $pmin,
                 'precio_mayorista' => $pmay,
                 'precio_distribuidor' => $pdi,
+                'imagen' => $rutaImagen,
                 'stock' => floatval($_POST['stock'] ?? 0),
                 'stock_minimo' => floatval($_POST['stock_minimo'] ?? 0),
                 'aplicar_global' => isset($_POST['aplicar_global'])
@@ -527,9 +602,21 @@ class AlmacenController
             $res = $this->productoModel->actualizarProductoCompleto($data);
 
             if ($res['status']) {
+                // Opcional: borrar archivo anterior solo si se reemplazó o quitó y estaba en public/uploads/productos/
+                if ($imagenActual !== '' && $imagenActual !== $rutaImagen) {
+                    $prefijo = 'public/uploads/productos/';
+                    if (strpos($imagenActual, $prefijo) === 0 && strpos($imagenActual, '..') === false) {
+                        $archivoAnterior = rtrim($_SERVER['DOCUMENT_ROOT'] ?? '', '/\\') . '/myvet/' . $imagenActual;
+                        if (is_file($archivoAnterior)) {
+                            @unlink($archivoAnterior);
+                        }
+                    }
+                }
+
                 echo json_encode([
                     'status' => 'success',
-                    'message' => 'Producto actualizado correctamente'
+                    'message' => 'Producto actualizado correctamente',
+                    'imagen' => $rutaImagen
                 ]);
             } else {
                 echo json_encode([

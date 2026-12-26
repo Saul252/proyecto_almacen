@@ -133,9 +133,10 @@ class ProductoModel
                 precio_adquisicion,
                 impuesto_iva,
                 categoria_id,
+                imagen,
                 activo
             )
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1)
         ";
 
             $stmt = $this->db->prepare($sqlProd);
@@ -146,8 +147,10 @@ class ProductoModel
                 );
             }
 
+            $imagen = trim((string) ($datos['imagen'] ?? 'hol'));
+
             $stmt->bind_param(
-                "sssssdssddi",
+                "sssssdssddis",
                 $datos['sku'],
                 $datos['nombre'],
                 $datos['descripcion'],
@@ -158,7 +161,8 @@ class ProductoModel
                 $datos['fiscal_clave_unidad'],
                 $datos['precio_adquisicion'],
                 $datos['impuesto_iva'],
-                $datos['categoria_id']
+                $datos['categoria_id'],
+                $imagen
             );
 
             if (!$stmt->execute()) {
@@ -1490,6 +1494,7 @@ class ProductoModel
             p.unidad_reporte, 
             p.factor_conversion, 
             p.categoria_id,
+            p.imagen as imagen_producto,
             pp.precio_minorista, 
             pp.precio_mayorista, 
             pp.precio_distribuidor,
@@ -1537,12 +1542,19 @@ class ProductoModel
             $sqlProd = "UPDATE productos SET 
                         sku = ?, nombre = ?, descripcion = ?, categoria_id = ?, 
                         unidad_medida = ?, unidad_reporte = ?, factor_conversion = ?, 
-                        fiscal_clave_prod = ?, fiscal_clave_unidad = ?, impuesto_iva = ? 
+                        fiscal_clave_prod = ?, fiscal_clave_unidad = ?, impuesto_iva = ?,
+                        imagen = ?
                     WHERE id = ?";
 
             $stmt1 = $this->db->prepare($sqlProd);
+            if (!$stmt1) {
+                throw new Exception("Error prepare producto: " . $this->db->error);
+            }
+
+            $imagen = trim((string) ($data['imagen'] ?? ''));
+
             $stmt1->bind_param(
-                "sssisssdssi",
+                "sssisssdsssi",
                 $data['sku'],
                 $data['nombre'],
                 $data['descripcion'],
@@ -1553,6 +1565,7 @@ class ProductoModel
                 $data['fiscal_clave_prod'],
                 $data['fiscal_clave_unit'],
                 $data['impuesto_iva'],
+                $imagen,
                 $data['id']
             );
             $stmt1->execute();
