@@ -1101,8 +1101,10 @@ error_reporting(E_ALL);
 
 
 
-
-                ejecutarImpresion();
+                // 🔥 MODIFICACIÓN: pasar el folio real (sin padding) a ejecutarImpresion
+                // para que el archivo se llame "Comprobante_#12"
+                const folioParaNombre = data.folio || data.id;
+                ejecutarImpresion(folioParaNombre);
 
             } catch (e) {
                 console.error(e);
@@ -1110,7 +1112,7 @@ error_reporting(E_ALL);
         }
 
 
-        function ejecutarImpresion() {
+        function ejecutarImpresion(folioId) {
 
 
 
@@ -1143,9 +1145,17 @@ error_reporting(E_ALL);
 
             const contenido = clon.outerHTML;
 
-            const folio = document.getElementById("print-folio")
-                ? document.getElementById("print-folio").innerText
-                : "";
+            // 🔥 Construir el nombre del archivo con el folio: "Comprobante_#12"
+            let nombreArchivo;
+            if (folioId) {
+                nombreArchivo = `Comprobante_#${folioId}`;
+            } else {
+                const folioDom = document.getElementById("print-folio")
+                    ? document.getElementById("print-folio").innerText
+                    : "";
+                const soloDigitos = folioDom.replace(/[^0-9]/g, '');
+                nombreArchivo = soloDigitos ? `Comprobante_#${parseInt(soloDigitos, 10)}` : 'Comprobante_SIN_FOLIO';
+            }
 
             const ventana = window.open("", "_blank");
 
@@ -1161,9 +1171,10 @@ error_reporting(E_ALL);
 <html>
 <head>
 
-<meta charset="UTF-8"name="viewport" content="width=device-width, initial-scale=1.0">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
 
-<title>${folio}</title>
+<title>${nombreArchivo}</title>
       <link rel="icon" type="image/png" href="/myvet/<?= htmlspecialchars($_SESSION['logo'] ?? 'public/assets/logo.png') ?>">
 
     <link rel="shortcut icon" href="/myvet/<?= htmlspecialchars($_SESSION['ico'] ?? 'public/assets/logo.ico') ?>" type="image/x-icon">
@@ -1171,10 +1182,6 @@ error_reporting(E_ALL);
 
 <link rel="stylesheet"
 href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css">
-
-<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"><\/script>
-
-<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"><\/script>
 
 <style>
 
@@ -1206,45 +1213,30 @@ img{
     max-width:100%;
 }
 
+@media print {
+    .no-print {
+        display: none !important;
+    }
+}
+
 </style>
 
 </head>
 
 <body>
 
+<!-- 🔥 Barra con botones (no se imprime gracias a .no-print) -->
+<div class="no-print" style="text-align:center; padding:12px; background:#f8f9fa; border-bottom:1px solid #ddd; margin-bottom:15px;">
+    <button onclick="window.print()" style="padding:10px 30px; font-size:15px; font-weight:bold; background:#000; color:#fff; border:none; border-radius:6px; cursor:pointer;">
+        🖨️ IMPRIMIR / GUARDAR PDF
+    </button>
+    <button onclick="window.close()" style="padding:10px 30px; font-size:15px; font-weight:bold; background:#6c757d; color:#fff; border:none; border-radius:6px; cursor:pointer; margin-left:8px;">
+        ✖ CERRAR
+    </button>
+</div>
+
 ${contenido}
-<script>
-window.onload = async function(){
 
-    const { jsPDF } = window.jspdf;
-
-    const area = document.getElementById("areaImpresion");
-
-    // 1. Bajamos la escala a 2. Esto reduce el tamaño de los píxeles a la mitad y aligera el proceso de guardado.
-    const canvas = await html2canvas(area, {
-        scale: 2,
-        useCORS: true
-    });
-
-    // 2. Cambiamos a JPEG y comprimimos al 75% (0.75). Esto reduce el peso drásticamente.
-    const img = canvas.toDataURL("image/jpeg", 0.75);
-
-    const anchoPdf = 80;
-    const altoPdf = (canvas.height * anchoPdf) / canvas.width;
-
-    const pdf = new jsPDF({
-        orientation: 'portrait',
-        unit: 'mm',
-        format: [anchoPdf, altoPdf]
-    });
-
-    // 3. Importante pasarle 'JPEG' aquí también para que jsPDF no intente reconvertirlo a algo pesado.
-    pdf.addImage(img, 'JPEG', 0, 0, anchoPdf, altoPdf);
-
-    // 4. Forzar la descarga del archivo en el navegador
-    pdf.save("Comprobante.pdf");
-}
-<\/script>
 </body>
 
 </html>
@@ -1252,33 +1244,21 @@ window.onload = async function(){
 
             ventana.document.close();
 
+            // 🔥 IMPORTANTE: solo en ESCRITORIO se dispara el diálogo automáticamente.
+            // En MÓVIL NO se hace nada automático: el usuario debe pulsar
+            // el botón "🖨️ IMPRIMIR / GUARDAR PDF" para abrir el diálogo.
+            // Así se evita el guardado automático en móvil.
             ventana.onload = function () {
-
                 setTimeout(function () {
                     const esMovil = /Android|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent);
 
-                    // 2. Esperar 1 segundo a que carguen estilos, fuentes e imágenes
-
-                    if (esMovil) {
-                        // --- COMPORTAMIENTO EN CELULARES: DESCARGA DE PDF AUTOMÁTICA ---
-
-
-                    } else {
-                        // --- COMPORTAMIENTO EN COMPUTADORAS: DIÁLOGO NATIVO DE IMPRESIÓN ---
+                    if (!esMovil) {
                         ventana.focus();
-
                         ventana.print();
                     }
-
-
-
-                    // No cerrar automáticamente en móviles
-                    if (!/Android|iPhone|iPad|iPod/i.test(navigator.userAgent)) {
-                        setTimeout(() => ventana.close(), 500);
-                    }
-
-                }, 1000);
-
+                    // En móvil: NO llamamos ventana.print() ni pdf.save()
+                    // El usuario pulsa el botón manualmente.
+                }, 500);
             };
 
         }

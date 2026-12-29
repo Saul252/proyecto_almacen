@@ -284,11 +284,13 @@
                                 </div>
 
                                 <!-- CARRITO -->
-                                <div class="card shadow-sm rounded-4 overflow-hidden flex-grow-1">
+                                <div class="card shadow-sm rounded-4 overflow-hidden flex-grow-1 d-flex flex-column">
                                     <div class="px-3 py-2 fw-bold border-bottom">
                                         <i class="bi bi-cart3 text-success me-2"></i>Carrito
                                     </div>
-                                    <div class="table-responsive" style="min-height:280px; max-height:45vh;">
+
+                                    <div class="table-responsive flex-grow-1"
+                                        style="min-height:280px; max-height:45vh;">
                                         <table class="table table-hover table-striped align-middle mb-0"
                                             id="tablaDetalleEditar">
                                             <thead class="border-bottom">
@@ -312,32 +314,36 @@
                                                 agregarlo</p>
                                         </div>
                                     </div>
+
+                                    <div
+                                        class="px-3 py-2 border-top bg-body-tertiary d-flex justify-content-end align-items-center gap-2 mt-auto">
+                                        <button type="button" class="btn btn-outline-secondary"
+                                            onclick="location.reload()" title="Reiniciar">
+                                            <i class="bi bi-arrow-clockwise"></i>
+                                        </button>
+                                        <span class="small text-uppercase fw-semibold text-dark">Total:</span>
+                                        <span id="costoTotalCompraEditar" class="fs-4 fw-bold text-dark">$0.00</span>
+                                        <input type="hidden" id="totalCotizacionEditar" name="totalCotizacionEditar"
+                                            value="0">
+                                    </div>
                                 </div>
 
                                 <!-- TOTAL -->
                                 <div class="card shadow-sm rounded-4 p-3">
-                                    <input type="text" id="obsVenta" class="form-control mb-3"
-                                        placeholder="Notas / Observaciones">
-                                    <div class="d-flex flex-wrap justify-content-between align-items-center gap-3">
-                                        <div>
-                                            <div class="small text-uppercase fw-semibold text-body-secondary">Total
-                                            </div>
-                                            <div id="costoTotalCompraEditar" class="display-6 fw-bold text-success">
-                                                $0.00</div>
-                                            <input type="hidden" id="totalCotizacionEditar" name="totalCotizacionEditar"
-                                                value="0">
+                                    <div class="row g-3 align-items-center">
+                                        <div class="col-12 col-md-7">
+                                            <input type="text" id="obsVenta" class="form-control"
+                                                placeholder="Notas / Observaciones">
                                         </div>
-                                        <div class="d-flex gap-2">
+                                        <div
+                                            class="col-12 col-md-5 d-flex justify-content-md-end justify-content-start align-items-center gap-2 flex-wrap">
                                             <button type="button" class="btn btn-primary"
                                                 onclick="abrirModalLeerVale()">
                                                 <i class="bi bi-upc-scan"></i> ver
                                             </button>
-                                            <button type="button" class="btn btn-outline-secondary"
-                                                onclick="location.reload()" title="Reiniciar">
-                                                <i class="bi bi-arrow-clockwise"></i>
-                                            </button>
+
                                             <button type="submit" id="botonEnviar"
-                                                class="btn btn-success btn-lg rounded-pill px-4 fw-bold">
+                                                class="btn btn-success btn-lg rounded-pill px-4 fw-bold text-nowrap">
                                                 <i class="bi bi-check2-circle me-1"></i> Finalizar Venta (F10)
                                             </button>
                                         </div>
@@ -366,7 +372,7 @@
     <?php require_once __DIR__ . '/ventasModales/promosModal.php'; ?>
     <script>
         const URL_ACCESO = '/myvet/app/controllers/accesoController.php';
-        const URL_VENTAS = '/myvet/app/controllers/ventasController.php';
+        const URL_VENTAS = '/myvet/app/controllers/remicionesCuadriculaController.php';
         const URL_EGRESOS = '/myvet/app/controllers/egresosController.php';
         const RUTA_IMAGENES = '/myvet/'; // carpeta base de imagen_producto
 
@@ -863,6 +869,66 @@
             if (e.key === 'F2') enfocarBuscadorProducto();
             else document.getElementById('botonEnviar').click();
         }, true);
+        // Barra arrastrable entre el grid de productos y el carrito
+        (function () {
+            const izquierda = document.getElementById('buscarGrid')?.closest('[class*="col-xl-"]');
+            if (!izquierda) return;
+
+            const fila = izquierda.parentElement;
+            const derecha = izquierda.nextElementSibling;
+            const divisor = document.createElement('div');
+            divisor.id = 'divisorPaneles';
+            divisor.title = 'Arrastra para cambiar el ancho (doble clic para restaurar)';
+            izquierda.after(divisor);
+
+            fila.classList.add('fila-ajustable');
+            izquierda.classList.add('panel-izq');
+            derecha.classList.add('panel-der');
+
+            const estilo = document.createElement('style');
+            estilo.textContent = `
+        #divisorPaneles { display: none; }
+        @media (min-width: 992px) {
+            .fila-ajustable { flex-wrap: nowrap !important; }
+            .fila-ajustable > .panel-izq { flex: 0 0 var(--ancho-izq, 33%) !important;
+                max-width: var(--ancho-izq, 33%) !important; }
+            .fila-ajustable > .panel-der { flex: 1 1 0 !important; width: auto !important;
+                min-width: 0; }
+            .fila-ajustable > #divisorPaneles { display: block; flex: 0 0 8px; width: 8px;
+                padding: 0; align-self: stretch; border-radius: 8px; cursor: col-resize;
+                background: var(--bs-border-color); touch-action: none; }
+            #divisorPaneles:hover, #divisorPaneles.activo { background: #198754; }
+        }`;
+            document.head.appendChild(estilo);
+
+            const CLAVE = 'anchoPanelProductos';
+            const guardado = localStorage.getItem(CLAVE); // recuerda el último ancho
+            if (guardado) fila.style.setProperty('--ancho-izq', guardado);
+
+            divisor.addEventListener('pointerdown', (e) => {
+                e.preventDefault();
+                divisor.setPointerCapture(e.pointerId);
+                divisor.classList.add('activo');
+            });
+
+            divisor.addEventListener('pointermove', (e) => {
+                if (!divisor.hasPointerCapture(e.pointerId)) return;
+                const caja = fila.getBoundingClientRect();
+                // Límites: productos mínimo 250px, carrito mínimo 450px
+                const px = Math.max(250, Math.min(e.clientX - caja.left, caja.width - 450));
+                fila.style.setProperty('--ancho-izq', `${(px / caja.width * 100).toFixed(1)}%`);
+            });
+
+            divisor.addEventListener('lostpointercapture', () => {
+                divisor.classList.remove('activo');
+                localStorage.setItem(CLAVE, fila.style.getPropertyValue('--ancho-izq'));
+            });
+
+            divisor.addEventListener('dblclick', () => {
+                fila.style.removeProperty('--ancho-izq');
+                localStorage.removeItem(CLAVE);
+            });
+        })();
     </script>
 
 </body>

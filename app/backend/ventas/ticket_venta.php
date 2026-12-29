@@ -453,7 +453,8 @@
         const urlParams = new URLSearchParams(window.location.search);
         const idVenta = urlParams.get('id') || urlParams.get('id_venta') || 0;
         const mostrarPrecios = urlParams.get('precios') !== '0';
-
+        // 🔥 MODIFICACIÓN: variable global para guardar el folio actual
+        let folioActual = '';
         document.addEventListener('DOMContentLoaded', () => {
             if (!idVenta || idVenta === '0') {
                 document.getElementById('cargando').innerText = 'ERROR: ID DE VENTA NO PROPORCIONADO EN LA URL.';
@@ -485,6 +486,9 @@
         function renderizarTicket(data) {
             const { venta, detalles, pagos } = data;
 
+            // 🔥 MODIFICACIÓN: guardar el folio en variable global y actualizar <title>
+            folioActual = (venta.folio || '').toString().trim();
+            document.title = folioActual ? `Ticket_${folioActual}` : 'Ticket';
             document.getElementById('almacen-nombre').innerText = (venta.nombre_almacen || '').toUpperCase();
             document.getElementById('almacen-direccion').innerText = venta.direccion_almacen || '';
             document.getElementById('ticket-titulo').innerText = mostrarPrecios ? 'TICKET DE VENTA' : 'VALE DE ENTREGA';
@@ -619,10 +623,22 @@
             const esMovil = /Android|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent);
             const elemento = document.getElementById('contenedor-ticket');
 
+
+            // 🔥 MODIFICACIÓN: obtener el folio con fallbacks y usarlo como nombre
+            const folio = folioActual
+                || (document.getElementById('ticket-folio')?.innerText || '').trim()
+                || idVenta;
+
+            const nombreArchivo = `Ticket_${folio}`;
+
+            // 🔥 MODIFICACIÓN: reforzar el <title> justo antes de imprimir
+            // (el navegador lo usa como nombre sugerido al elegir "Guardar como PDF")
+            document.title = nombreArchivo;
+
             if (esMovil) {
                 const opciones = {
                     margin: [4, 4, 4, 4],
-                    filename: `Ticket_${idVenta}.pdf`,
+                    filename: `${nombreArchivo}.pdf`,   // 👈 MODIFICACIÓN: antes usaba idVenta
                     image: { type: 'jpeg', quality: 0.98 },
                     html2canvas: { scale: 3, useCORS: true, letterRendering: true },
                     jsPDF: { unit: 'mm', format: [80, 297], orientation: 'portrait' }

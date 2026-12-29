@@ -274,7 +274,7 @@
 
                 const direccionProveedor = partesDireccion.join(', ');
 
-                $('#print-folio').text(`#${String(id).padStart(5, '0')}`);
+                $('#print-folio').text(`#${String(infoBase.folio_actual).padStart(5, '0')}`);
                 $('#print-fecha').text(`Fecha: ${new Date().toLocaleDateString('es-MX')}`);
                 if (infoBase.almacen_nombre) {
                     $('#print-almacen').text(infoBase.almacen_nombre);
@@ -323,12 +323,16 @@
             (navigator.maxTouchPoints && navigator.maxTouchPoints > 2 && /MacIntel/.test(navigator.platform));
 
         const elementoAImprimir = document.getElementById('areaImpresion');
-        const folio = $('#print-folio').text().trim() || 'solicitud';
+        const folioTexto = ($('#print-folio').text() || '').trim();
+        const folioLimpio = folioTexto
+            .replace(/^#+/, '')
+            .replace(/[\\/:*?"<>|#\s]+/g, '_') || 'solicitud';
+        const nombreArchivo = `Solicitud_${folioLimpio}`;
 
         if (esMovil) {
             const opciones = {
                 margin: [10, 10, 10, 10],
-                filename: `Solicitud_${folio}.pdf`,
+                filename: `${nombreArchivo}.pdf`,
                 image: { type: 'jpeg', quality: 0.98 },
                 html2canvas: { scale: 2, useCORS: true, letterRendering: true },
                 jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' }
@@ -350,6 +354,8 @@
         }
 
         const contenido = elementoAImprimir.innerHTML;
+        const tituloAnterior = document.title;
+        document.title = nombreArchivo;
 
         const iframe = document.createElement('iframe');
         iframe.setAttribute('aria-hidden', 'true');
@@ -367,7 +373,7 @@
         doc.write(`
         <html>
             <head>
-                <title>Imprimir ${folio}</title>
+                <title>${nombreArchivo}</title>
                 <link rel="icon" type="image/png" href="/myvet/public/assets/logo.png">
                 <link rel="shortcut icon" href="/myvet/public/assets/logo.ico" type="image/x-icon">
                 <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
@@ -417,6 +423,7 @@
         const limpiar = () => {
             if (limpiado) return;
             limpiado = true;
+            document.title = tituloAnterior;
             if (iframe && iframe.parentNode) {
                 iframe.parentNode.removeChild(iframe);
             }

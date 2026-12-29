@@ -1,6 +1,6 @@
 <?php
 session_start();
-$nombreAlmacen = $_SESSION['nombre_almacen'] ?? 'Mi Sistema';
+$nombreAlmacen = $_SESSION['nombre_almacen'];
 ?>
 <!DOCTYPE html>
 <html lang="es">
@@ -40,6 +40,7 @@ $nombreAlmacen = $_SESSION['nombre_almacen'] ?? 'Mi Sistema';
             color: #2b2f36;
             background: #ffffff;
             font-size: 9pt;
+            margin: 8px;
             line-height: 1.4;
             text-transform: uppercase;
             -webkit-print-color-adjust: exact;
@@ -526,9 +527,10 @@ $nombreAlmacen = $_SESSION['nombre_almacen'] ?? 'Mi Sistema';
 
                 <div class="head-info">
                     <div class="head-title">
-                        <?= htmlspecialchars($nombreAlmacen) ?>
+                        <h4 id="almacen-nombre_titulo"></h4>
+
                     </div>
-                    <div class="head-subtitle">CENTRO DE DISTRIBUCIÓN</div>
+
                 </div>
 
                 <div class="head-meta">
@@ -565,7 +567,7 @@ $nombreAlmacen = $_SESSION['nombre_almacen'] ?? 'Mi Sistema';
                         <span class="v strong" id="ticket-estado-entrega"></span>
                     </div>
                     <div class="panel-row">
-                        <span class="k">Almacén:</span>
+                        <span class="k">Sucursal:</span>
                         <span class="v" id="almacen-nombre"></span>
                     </div>
                 </div>
@@ -661,6 +663,7 @@ $nombreAlmacen = $_SESSION['nombre_almacen'] ?? 'Mi Sistema';
         const urlParams = new URLSearchParams(window.location.search);
         const idVenta = urlParams.get('id') || urlParams.get('id_venta') || 0;
         const mostrarPrecios = urlParams.get('precios') !== '0';
+        let folioActual = '';
 
         document.addEventListener('DOMContentLoaded', () => {
             if (!idVenta || idVenta === '0') {
@@ -689,20 +692,40 @@ $nombreAlmacen = $_SESSION['nombre_almacen'] ?? 'Mi Sistema';
                 document.getElementById('cargando').innerText = 'ERROR: ' + error.message;
             }
         }
+        function formatearDireccion(direccion) {
+            if (!direccion) return '';
 
+            return String(direccion)
+                .split(',')
+                .map(seg => seg
+                    .trim()
+                    // Elimina SOLO la etiqueta al inicio de cada segmento
+                    .replace(/^(?:calle|col|ciudad|pueblo)\s*:?\s*/i, '')
+                    .replace(/\s+/g, ' ')
+                    .trim()
+                )
+                .filter(Boolean)
+                .join(', ')
+                .toUpperCase();
+        }
         function renderizarTicket(data) {
             const { venta, detalles } = data;
             const pagos = Array.isArray(data.pagos) ? data.pagos : [];
 
+            // 🔥 MODIFICACIÓN: guardar el folio en variable global y actualizar <title>
+            folioActual = (venta.folio || '').toString().trim();
+            document.title = folioActual ? `Remision_${folioActual}` : 'Remisión';
+
             // Cabecera e información general
             document.getElementById('almacen-nombre').innerText = (venta.nombre_almacen || '').toUpperCase();
+            document.getElementById('almacen-nombre_titulo').innerText = (venta.nombre_almacen || '').toUpperCase();
             document.getElementById('label-tipo-documento').innerText = mostrarPrecios ? 'N° REMISIÓN' : 'VALE DE ENTREGA';
             document.getElementById('ticket-folio').innerText = venta.folio || '';
             document.getElementById('ticket-fecha').innerText = 'Fecha: ' + formatearFecha(venta.fecha);
 
             // Cliente y reparto
             document.getElementById('ticket-cliente').innerText = (venta.nombre_comercial || '').toUpperCase();
-            document.getElementById('ticket-direccion').innerText = (venta.direccion || '').toUpperCase();
+            document.getElementById('ticket-direccion').innerText = formatearDireccion(venta.direccion);
             document.getElementById('ticket-telefono').innerText = venta.telefono ? `#${venta.telefono}` : 'N/A';
             document.getElementById('ticket-estado-entrega').innerText = (venta.estado_entrega || 'PENDIENTE').toUpperCase();
 
@@ -833,17 +856,28 @@ $nombreAlmacen = $_SESSION['nombre_almacen'] ?? 'Mi Sistema';
         function procesarImpresion() {
             const esMovil = /Android|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent);
             const elemento = document.getElementById('contenedor-remision');
-            const folio = document.getElementById('ticket-folio').innerText || idVenta;
+
+
+
+            // 🔥 MODIFICACIÓN: obtener el folio con fallbacks y usarlo como nombre
+            const folio = folioActual
+                || (document.getElementById('ticket-folio')?.innerText || '').trim()
+                || idVenta;
+
+            const nombreArchivo = `Remision_${folio}`;
+
+            // 🔥 MODIFICACIÓN: reforzar el <title> justo antes de imprimir
+            // (el navegador lo usa como nombre sugerido al elegir "Guardar como PDF")
+            document.title = nombreArchivo;
 
             if (esMovil) {
                 const opciones = {
                     margin: [8, 8, 8, 8],
-                    filename: `Remision_${folio}.pdf`,
+                    filename: `${nombreArchivo}.pdf`,
                     image: { type: 'jpeg', quality: 0.98 },
                     html2canvas: { scale: 2, useCORS: true, letterRendering: true },
                     jsPDF: { unit: 'mm', format: 'a5', orientation: 'landscape' }
                 };
-
                 const controlBoton = document.querySelector('.no-print');
                 if (controlBoton) controlBoton.style.display = 'none';
 

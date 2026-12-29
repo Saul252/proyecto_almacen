@@ -689,7 +689,12 @@
             });
         }
     }
+
     function ejecutarImpresion(cliente, vendedor, html, id, totalGeneral, folio, fecha) {
+        const folioLimpio = String(folio ?? '')
+            .trim()
+            .replace(/[\\/:*?"<>|#\s]+/g, '_');
+        const nombreArchivo = `Cotizacion_${folioLimpio || 'sin_folio'}_JSEA`;
         const ventana = window.open('', '_blank', 'height=700,width=900');
         if (!ventana) {
             Swal.fire({
@@ -710,7 +715,7 @@
     <html lang="es">
     <head>
         <meta charset="UTF-8">
-        <title>Cotización #${folio} — JSEA</title>
+       <title>${nombreArchivo}</title>
         <link rel="icon" type="image/png" href="/myvet/<?= htmlspecialchars($_SESSION['logo'] ?? 'public/assets/logo.png') ?>">
         <style>
             @page { margin: 0; }
@@ -1052,6 +1057,7 @@
                             margin: 1,
                             filename: 'Cotizacion_${folio}_JSEA.pdf',
                             image: { type: 'jpeg', quality: 0.98 },
+                            filename: '${nombreArchivo}.pdf',
                             html2canvas: { scale: 2, useCORS: true },
                             jsPDF: { unit: 'cm', format: 'letter', orientation: 'portrait' }
                         }).from(elemento).save();
