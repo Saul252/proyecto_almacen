@@ -147,7 +147,7 @@ class ProductoModel
                 );
             }
 
-            $imagen = trim((string) ($datos['imagen'] ?? 'hol'));
+            $imagen = trim((string) ($datos['imagen'] ?? ''));
 
             $stmt->bind_param(
                 "sssssdssddis",
@@ -1494,6 +1494,7 @@ class ProductoModel
             p.unidad_reporte, 
             p.factor_conversion, 
             p.categoria_id,
+            p.descripcion,
             p.imagen as imagen_producto,
             pp.precio_minorista, 
             pp.precio_mayorista, 
@@ -1901,4 +1902,5 @@ class ProductoModel
 
         return $medidas;
     }
+
 }

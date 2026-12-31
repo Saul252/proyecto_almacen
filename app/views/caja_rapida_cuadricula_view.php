@@ -716,27 +716,7 @@
         const esc1 = (t) => $('<div>').text(t ?? '').html().replace(/"/g, '&quot;');
 
         /* ================= ESTILOS DEL GRID ================= */
-        $('head').append(`<style>
-    #gridProductos { display:grid; grid-template-columns:repeat(auto-fill, minmax(145px, 1fr));
-        grid-auto-rows:max-content; gap:12px; height:calc(100vh - 230px); min-height:320px;
-        overflow-y:auto; padding:4px; }
-    .prod-item { display:flex; flex-direction:column; align-items:center; gap:6px; padding:8px;
-        border:1px solid var(--bs-border-color); border-radius:14px; background:var(--bs-body-bg);
-        color:var(--bs-body-color); box-shadow:0 2px 6px rgba(0,0,0,.06); transition:.15s; overflow:visible; }
-    .prod-item:hover, .prod-item:focus-visible { transform:translateY(-3px); border-color:var(--bs-primary, #0d6efd);
-        box-shadow:0 8px 18px rgba(var(--bs-primary-rgb, 13, 110, 253), .25); z-index:20; }
-    .prod-img { width:100%; height:115px; border-radius:10px; display:flex; align-items:center;
-        justify-content:center; font-size:46px; color:var(--bs-primary, #0d6efd); background:var(--bs-tertiary-bg, rgba(0,0,0,.03));
-        transition:transform .22s cubic-bezier(.22,1,.36,1), box-shadow .22s ease; transform-origin:center center; }
-    img.prod-img { object-fit:cover; padding:4px; }
-    .prod-item:hover .prod-img, .prod-item:focus-visible .prod-img {
-        transform:scale(1.65); box-shadow:0 14px 28px rgba(0,0,0,.28); background:var(--bs-body-bg); }
-    .prod-nombre { font-size:12px; font-weight:600; line-height:1.2; min-height:29px; text-align:center;
-        overflow:hidden; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; }
-    .prod-precio { font-size:13px; font-weight:800; color:var(--bs-primary, #0d6efd); }
-    .prod-stock { font-size:10px; color:var(--bs-secondary-color); }
-    #tablaDetalleEditar { min-width:850px; }
-</style>`);
+
         /* ================= INICIO ================= */
         $(async function init() {
             $('#select-vendedor1').select2({ theme: 'bootstrap-5' });
@@ -839,6 +819,64 @@
             const texto = ($('#buscarGrid').val() || '').toLowerCase().trim();
             return productos.filter(p => `${p.sku} ${p.nombre}`.toLowerCase().includes(texto));
         }
+        $('head').append(`<style>
+    #gridProductos { display:grid; grid-template-columns:repeat(auto-fill, minmax(145px, 1fr));
+        grid-auto-rows:max-content; gap:12px; height:calc(100vh - 230px); min-height:320px;
+        overflow-y:auto; padding:4px; }
+    .prod-item { position:relative; display:flex; flex-direction:column; align-items:center; gap:6px; padding:8px;
+        border:1px solid var(--bs-border-color); border-radius:14px; background:var(--bs-body-bg);
+        color:var(--bs-body-color); box-shadow:0 2px 6px rgba(0,0,0,.06); transition:.15s; overflow:visible; }
+    .prod-item:hover, .prod-item:focus-visible { transform:translateY(-3px); border-color:var(--bs-primary, #0d6efd);
+        box-shadow:0 8px 18px rgba(var(--bs-primary-rgb, 13, 110, 253), .25); z-index:20; }
+
+    .prod-img-wrap { position:relative; width:100%; }
+    .prod-img { width:100%; height:115px; border-radius:10px; display:flex; align-items:center;
+        justify-content:center; font-size:46px; color:var(--bs-primary, #0d6efd); background:var(--bs-tertiary-bg, rgba(0,0,0,.03));
+        transition:transform .22s cubic-bezier(.22,1,.36,1), box-shadow .22s ease; transform-origin:center center; }
+    img.prod-img { object-fit:cover; padding:4px; }
+    .prod-item:hover .prod-img, .prod-item:focus-visible .prod-img {
+        transform:scale(1.35); box-shadow:0 14px 28px rgba(0,0,0,.28); background:var(--bs-body-bg); }
+
+    /* Descripción como texto debajo de la imagen al hacer hover */
+    .prod-desc-hover {
+        display:none;
+        position:absolute;
+        left:0;
+        right:0;
+        top:calc(100% + 6px);
+        padding:6px 8px;
+        border-radius:8px;
+        background:var(--bs-body-bg);
+        border:1px solid var(--bs-primary, #0d6efd);
+        color:var(--bs-body-color);
+        font-size:11px;
+        line-height:1.25;
+        text-align:center;
+        box-shadow:0 10px 22px rgba(0,0,0,.22);
+        z-index:30;
+        pointer-events:none;
+        max-height:76px;
+        overflow:hidden;
+        display:-webkit-box;
+        -webkit-line-clamp:3;
+        -webkit-box-orient:vertical;
+        opacity:0;
+        visibility:hidden;
+        transition:opacity .15s ease, visibility .15s ease;
+    }
+    .prod-item:hover .prod-desc-hover,
+    .prod-item:focus-visible .prod-desc-hover {
+        opacity:1;
+        visibility:visible;
+    }
+    .prod-desc-hover:empty { display:none; }
+
+    .prod-nombre { font-size:12px; font-weight:600; line-height:1.2; min-height:29px; text-align:center;
+        overflow:hidden; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; }
+    .prod-precio { font-size:13px; font-weight:800; color:var(--bs-primary, #0d6efd); }
+    .prod-stock { font-size:10px; color:var(--bs-secondary-color); }
+    #tablaDetalleEditar { min-width:850px; }
+</style>`);
 
         function renderizarCuadricula() {
             const icono = '<span class="prod-img"><i class="bi bi-box-seam"></i></span>';
@@ -847,9 +885,14 @@
             filtrarProductos().forEach(pr => {
                 const factor = Number(pr.factor_conversion) || 1;
                 const stock = +((Number(pr.stock) || 0) / factor).toFixed(2);
+                const desc = (pr.descripcion || '').trim();
+
                 const $item = $(`
             <button type="button" class="prod-item" title="${esc1(pr.sku)} - ${esc1(pr.nombre)}">
-                ${icono}
+                <div class="prod-img-wrap">
+                    ${icono}
+                    <span class="prod-desc-hover">${esc1(desc)}</span>
+                </div>
                 <span class="prod-nombre">${esc1(pr.nombre)}</span>
                 <span class="prod-precio">${formatMoney((Number(pr.precio_minorista) || 0) * factor)}</span>
                 <span class="prod-stock">Stock: ${stock} ${esc1(pr.unidad_reporte)}</span>
@@ -869,7 +912,6 @@
 
             if (!$grid.children().length) $grid.text('No se encontraron productos');
         }
-
         /* ================= CARRITO ================= */
         function agregarProducto(pr) {
             const id = pr.producto_id;

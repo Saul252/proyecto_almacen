@@ -50,94 +50,55 @@
             padding: 0;
             width: 100%;
             height: 100%;
-            overflow-x: hidden;
         }
 
-        .sidebar-overlay {
-            position: fixed;
-            inset: 0;
-            background: rgba(0, 0, 0, .45);
-            opacity: 0;
-            pointer-events: none;
-            transition: opacity .3s ease;
-            z-index: 1040;
-        }
-
-        .sidebar-overlay.active {
-            opacity: 1;
-            pointer-events: auto;
-        }
-
-        /* ===== Cadena flex para que la tabla llene la pantalla ===== */
-
-        .main-content {
-            width: 100%;
-            padding: 1rem;
-            transition: padding-left .3s ease;
-            height: 100vh;
-            /* 👈 ocupa toda la altura */
+        /* body como columna flex: si el layout mete un nav/header arriba,
+       ese toma su altura y .main-content se queda con el resto.
+       Si no hay nav, .main-content se queda con el 100% del viewport. */
+        body {
             display: flex;
             flex-direction: column;
             overflow: hidden;
         }
 
-        .velo-tema {
-            flex: 1 1 auto;
-            display: flex;
-            flex-direction: column;
-            min-height: 0;
-            /* 🔑 clave para scroll interno */
+        /* Los hijos directos del body que NO son el main-content (nav, header, sidebar)
+       no deben crecer. Las sidebars fixed quedan fuera del flujo flex de todos modos. */
+        body>*:not(.main-content):not(script):not(.sidebar-overlay) {
+            flex-shrink: 0;
         }
 
-        /* Cabecera (título + micro-cards) no crece */
+        /* ===== Cadena flex principal ===== */
+        .main-content {
+            flex: 1 1 0;
+            min-height: 0;
+            width: 100%;
+            padding: 1rem;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            /* NO poner height: 100vh ni 100dvh aquí:
+           el flex del body ya lo dimensiona y respeta cualquier nav de arriba. */
+        }
+
+        .velo-tema {
+            flex: 1 1 0;
+            min-height: 0;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        /* Cabecera (título + micro-cards + botones) no crece */
         .velo-tema>.d-flex.justify-content-between {
             flex-shrink: 0;
         }
 
-        /* La card (filtros + tabla) ocupa todo lo que sobra */
+        /* La card (filtros + tabla) ocupa TODO el alto restante */
         .velo-tema>.card {
-            flex: 1 1 auto;
-            display: flex;
-            flex-direction: column;
+            flex: 1 1 0;
             min-height: 0;
-            overflow: hidden;
-        }
-
-        /* La fila de filtros/buscador/acciones no crece */
-        .velo-tema>.card>.row {
-            flex-shrink: 0;
-        }
-
-        /* ===== Cadena flex para que la tabla llene hasta abajo ===== */
-        .main-content {
-            width: 100%;
-            height: 100dvh;
-            min-height: 100vh;
-            padding: 1rem;
             display: flex;
             flex-direction: column;
-            overflow: hidden;
-        }
-
-        .velo-tema {
-            flex: 1 1 auto;
-            display: flex;
-            flex-direction: column;
-            min-height: 0;
-            height: 100%;
-        }
-
-        /* Cabecera (título + micro-cards) no crece */
-        .velo-tema>.d-flex.justify-content-between {
-            flex-shrink: 0;
-        }
-
-        /* La card (filtros + tabla) ocupa todo el alto restante */
-        .velo-tema>.card {
-            flex: 1 1 auto;
-            display: flex;
-            flex-direction: column;
-            min-height: 0;
             overflow: hidden;
             margin-bottom: 0;
         }
@@ -147,11 +108,10 @@
             flex-shrink: 0;
         }
 
-        /* Contenedor de tabla: llena el resto de la card y hace scroll */
+        /* Contenedor de la tabla: llena el resto de la card y hace scroll */
         .tabla-scroll {
-            flex: 1 1 auto;
+            flex: 1 1 0;
             min-height: 0;
-            height: 100%;
             overflow-y: auto;
             overflow-x: auto;
             background: #fff;
@@ -173,10 +133,16 @@
             min-height: 0;
         }
 
-        .tabla-scroll>.dataTables_wrapper .row:last-child {
+        .tabla-scroll>.dataTables_wrapper>.row:first-child {
+            flex-shrink: 0;
+        }
+
+        .tabla-scroll>.dataTables_wrapper>.row:last-child {
+            flex-shrink: 0;
             margin-top: auto;
         }
 
+        /* La tabla en sí no debe forzar altura */
         .tabla-scroll table {
             width: 100%;
             margin-bottom: 0 !important;
@@ -201,6 +167,7 @@
                 <h2 class="fw-bold mb-0 card-title-text" style="letter-spacing: -0.02em;">
                     <i class="bi bi-box-seam text-primary"></i> Módulo de Almacén
                 </h2>
+
 
                 <?php
                 $rData = $resumenData ?? ['tipo' => 'error', 'nombre' => 'No disponible', 'mis_productos' => 0, 'total_sistema' => 0];
@@ -306,20 +273,30 @@
                                             <i class="bi bi-sliders text-warning"></i> Cargar Inventario por producto
                                         </button>
                                     </li>
+                                    <hr class="dropdown-divider">
                                     <li>
                                         <button class="dropdown-item d-flex align-items-center gap-2"
                                             onclick="descargarProductos()">
-                                            <i class="bi bi-download text-success"></i> Descargar Excel para carga
+                                            <i class="bi bi-download text-success"></i> Descargar Excel para carga de
+                                            stock
                                             masiva
                                         </button>
                                     </li>
                                     <li>
-                                        <hr class="dropdown-divider">
+
                                     </li>
                                     <li>
                                         <button class="dropdown-item d-flex align-items-center gap-2"
                                             onclick="abrirModalCargarCSV()">
-                                            <i class="bi bi-filetype-csv text-danger"></i> Cargar Inventario masivo
+                                            <i class="bi bi-filetype-csv text-danger"></i> Cargar stock masivo
+                                        </button>
+                                    </li>
+                                    <hr class="dropdown-divider">
+                                    <li>
+                                        <button type="button" id="btnImportar"
+                                            class="dropdown-item d-flex align-items-center gap-2" data-bs-toggle="modal"
+                                            data-bs-target="#modalImportarProductos">
+                                            <i class="bi bi-upload me-2"></i>Carga masiva de productos
                                         </button>
                                     </li>
                                 </ul>
@@ -471,6 +448,7 @@
     <?php require_once __DIR__ . '/almacenes/ModalTraspasos.php'; ?>
     <?php require_once __DIR__ . '/almacenes/ModalAgregarProducto.php'; ?>
     <?php require_once __DIR__ . '/almacenes/ModalEditarProducto.php'; ?>
+    <?php require_once __DIR__ . '/almacenes/cargarProductosMasivoModal.php'; ?>
     <?php require_once __DIR__ . '/productos/modalMedidasAdicionales.php' ?>
     <?php require_once __DIR__ . '/productos/modalListaMedidas.php' ?>
 
